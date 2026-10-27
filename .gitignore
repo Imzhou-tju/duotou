@@ -6,3 +6,4 @@ _dbg*.py
 _dbg*.png
 _mock.js
 _shot*.png
+_perf_probe*.py
