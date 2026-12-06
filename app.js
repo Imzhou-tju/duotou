@@ -954,7 +954,6 @@ function pipelineHTML(rec) {
       <div class="pl-fill" style="width:calc((100% - 100% / 7) * ${curIdx >= 0 ? curIdx / (STAGES.length - 1) : 0}); background:${color};"></div>
       ${stepsHTML}
     </div>
-    ${isTerminal ? `<div class="pl-term-tip" style="color:${color}">${currentStage}</div>` : ''}
   </div>`;
 }
 // ---------- 投递卡片 ----------
@@ -1219,7 +1218,7 @@ function bucketCardHTML(item) {
   if (item.type === 'single') return recCardHTML(item.recs[0]);
   const recs = item.recs;
   const gp = groupProgress(recs) || { stage: '投递', date: '' };
-  const color = COLORS[gp.stage] || '#1D4ED8';
+  const color = COLORS[gp.stage] || 'var(--brand)';
   const dateTxt = gp.date ? ` · ${esc(gp.date)}` : '';
   if (item.type === 'group') {
     const unitN = new Set(recs.map(unitKey)).size;
@@ -2891,7 +2890,7 @@ function closeSheet() {
 // + 「当前阶段（日期）· 更新于」，和列表单卡的 rec-foot 同一套信息
 // unitTag：只有 1 个岗位时把单位名并进卡片，省掉一层「单位标题 + 卡片」的重复结构
 // 多岗位行的轮换识别色：与阶段色（COLORS）区分开，色相拉满、饱和度适中，亮暗主题都够对比
-const POS_ACCENTS = ['#1D4ED8', '#0F766E', '#B45309', '#6D28D9', '#BE123C', '#0369A1'];
+const POS_ACCENTS = ['#0F6B5E', '#1D4ED8', '#B45309', '#6D28D9', '#BE123C', '#0369A1'];
 function posRowHTML(r, showGroup, unitTag, idx, total) {
   const rc = COLORS[r.stage] || '#64748B';
   const latest = r.stage_dates && r.stage_dates[r.stage];
@@ -2956,7 +2955,7 @@ function pipelineMiniHTML(rec) {
 function openGroupSheet(groupName) {
   const recs = records.filter(r => (r.group_name || '').trim() === groupName);
   const gp = groupProgress(recs) || { stage: '投递', date: '' };
-  const color = COLORS[gp.stage] || '#1D4ED8';
+  const color = COLORS[gp.stage] || 'var(--brand)';
   const byUnit = new Map();
   for (const r of recs) {
     const k = unitKey(r);
@@ -2994,7 +2993,7 @@ function openUnitSheet(key) {
     .sort((a, b) => new Date(b.update_time || 0) - new Date(a.update_time || 0));
   if (!recs.length) return;
   const gp = groupProgress(recs) || { stage: '投递', date: '' };
-  const color = COLORS[gp.stage] || '#1D4ED8';
+  const color = COLORS[gp.stage] || 'var(--brand)';
   $('#sheet-body').innerHTML = `
     <div class="sheet-top">
       <div class="sheet-company">${esc(unitLabel(recs))}</div>

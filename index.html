@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#F4F5F7">
+<meta name="theme-color" content="#EFF2F5">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -13,13 +13,13 @@
 <link rel="apple-touch-icon" href="icon.svg">
 <!-- 版本号：改动 app.js / style.css 后同步更新 v= 以刷新浏览器缓存 -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
-<link rel="preload" as="script" href="app.js?v=20261206-1" data-app>
+<link rel="preload" as="script" href="app.js?v=20261206-2" data-app>
 <link rel="preload" as="script" href="vendor/supabase-js.js">
-<link rel="stylesheet" href="style.css?v=20261206-1">
+<link rel="stylesheet" href="style.css?v=20261206-2">
 <script>
 /* 主题：在样式表生效前把上次的亮/暗选择写到 <html data-theme>，避免暗色首屏闪烁。 */
 (function () {
-  var DARK_META = '#0E1015', LIGHT_META = '#F4F5F7';
+  var DARK_META = '#0B0E12', LIGHT_META = '#EFF2F5';
   function current() { return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
   function apply(t) {
     document.documentElement.setAttribute('data-theme', t);
@@ -42,19 +42,38 @@
 
 <!-- 登录 -->
 <div id="view-auth" class="auth-wrap hidden">
-  <div class="auth-card">
-    <button type="button" class="theme-toggle" aria-label="切换深色 / 浅色模式">
-      <svg class="ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.1"/><path d="M12 2.6v2.1M12 19.3v2.1M2.6 12h2.1M19.3 12h2.1M5.35 5.35l1.5 1.5M17.15 17.15l1.5 1.5M18.65 5.35l-1.5 1.5M6.85 17.15l-1.5 1.5"/></svg>
-      <svg class="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.3A8.5 8.5 0 1 1 10.7 3.4a6.9 6.9 0 0 0 9.9 9.9z"/></svg>
-    </button>
-    <div class="logo">多投</div>
-    <div class="sub">秋招投递记录</div>
-    <input id="auth-email" type="email" placeholder="邮箱" autocomplete="email">
-    <input id="auth-pass" type="password" placeholder="密码" autocomplete="current-password">
-    <div id="auth-error" class="auth-error"></div>
-    <div id="auth-net-hint" class="auth-net-hint hidden"></div>
-    <button id="btn-signin" class="btn primary block">登录</button>
-    <button type="button" id="btn-open-signup" class="btn-link block">注册账号</button>
+  <div class="auth-shell">
+    <div class="auth-visual" aria-hidden="true">
+      <div class="av-mark">
+        <svg viewBox="0 0 36 36" fill="none"><rect width="36" height="36" rx="9" fill="currentColor" opacity="0.14"/><path d="M9 13h10M9 18h18M9 23h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="13" r="2.6" fill="currentColor"/><circle cx="27" cy="23" r="2.6" fill="currentColor" opacity="0.55"/></svg>
+        <span>多投</span>
+      </div>
+      <div class="av-headline">秋招投递<br>一线掌控</div>
+      <svg class="av-graphic" viewBox="0 0 320 120" fill="none">
+        <path d="M16 92 C72 92, 84 36, 152 36 C214 36, 232 68, 304 28" stroke="currentColor" stroke-width="2" stroke-opacity="0.32"/>
+        <path d="M16 92 C72 92, 84 36, 152 36 C192 36, 212 48, 240 44" stroke="currentColor" stroke-width="2.5"/>
+        <circle cx="16" cy="92" r="5" fill="currentColor"/>
+        <circle cx="96" cy="56" r="5" fill="currentColor"/>
+        <circle cx="152" cy="36" r="5" fill="currentColor"/>
+        <circle cx="240" cy="44" r="6.5" fill="currentColor"/>
+        <circle cx="240" cy="44" r="13" stroke="currentColor" stroke-opacity="0.28" stroke-width="2"/>
+        <circle cx="304" cy="28" r="5" stroke="currentColor" stroke-opacity="0.45" stroke-width="2"/>
+      </svg>
+    </div>
+    <div class="auth-card">
+      <button type="button" class="theme-toggle" aria-label="切换深色 / 浅色模式">
+        <svg class="ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.1"/><path d="M12 2.6v2.1M12 19.3v2.1M2.6 12h2.1M19.3 12h2.1M5.35 5.35l1.5 1.5M17.15 17.15l1.5 1.5M18.65 5.35l-1.5 1.5M6.85 17.15l-1.5 1.5"/></svg>
+        <svg class="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.3A8.5 8.5 0 1 1 10.7 3.4a6.9 6.9 0 0 0 9.9 9.9z"/></svg>
+      </button>
+      <div class="logo">多投</div>
+      <div class="sub">秋招投递记录</div>
+      <input id="auth-email" type="email" placeholder="邮箱" autocomplete="email">
+      <input id="auth-pass" type="password" placeholder="密码" autocomplete="current-password">
+      <div id="auth-error" class="auth-error"></div>
+      <div id="auth-net-hint" class="auth-net-hint hidden"></div>
+      <button id="btn-signin" class="btn primary block">登录</button>
+      <button type="button" id="btn-open-signup" class="btn-link block">注册账号</button>
+    </div>
   </div>
 
   <!-- 注册弹窗 -->
@@ -78,7 +97,14 @@
 <div id="app-root" class="hidden">
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand">多投</div>
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <rect width="28" height="28" rx="7" fill="currentColor"/>
+          <path d="M7.5 10.5h7.5M7.5 14h13M7.5 17.5h10" stroke="var(--on-brand)" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="19.5" cy="10.5" r="2" fill="var(--on-brand)"/>
+        </svg>
+        <span>多投</span>
+      </div>
       <div class="spacer"></div>
       <span id="user-email" class="user-email"></span>
       <button type="button" class="theme-toggle" aria-label="切换深色 / 浅色模式">
@@ -89,14 +115,14 @@
   </header>
 
   <main>
-    <!-- 投递动态（合并首页 + 列表） -->
+    <!-- 投递动态（宽屏双栏工作台 / 移动端竖版） -->
     <section id="view-feed" class="view">
       <div class="hero">
         <div class="hero-stats">
-          <div class="hs"><span id="stat-sent" class="hs-num">0</span><span class="hs-label">已投递</span></div>
-          <div class="hs"><span id="stat-int1" class="hs-num">0</span><span class="hs-label">一面</span></div>
-          <div class="hs"><span id="stat-int2" class="hs-num">0</span><span class="hs-label">二面</span></div>
-          <div class="hs"><span id="stat-offer" class="hs-num">0</span><span class="hs-label">Offer</span></div>
+          <div class="hs hs-sent"><span class="hs-label">已投递</span><span id="stat-sent" class="hs-num">0</span></div>
+          <div class="hs hs-int1"><span class="hs-label">一面</span><span id="stat-int1" class="hs-num">0</span></div>
+          <div class="hs hs-int2"><span class="hs-label">二面</span><span id="stat-int2" class="hs-num">0</span></div>
+          <div class="hs hs-offer"><span class="hs-label">Offer</span><span id="stat-offer" class="hs-num">0</span></div>
         </div>
       </div>
 
@@ -109,25 +135,29 @@
         </div>
       </div>
 
-      <!-- 近期日程 -->
-      <div id="schedule" class="schedule hidden">
-        <div class="sch-head">
-          <span class="sch-title">日程</span>
-          <span id="sch-meta" class="sch-meta"></span>
-          <button type="button" id="sch-toggle" class="sch-toggle" aria-expanded="true">收起</button>
+      <div class="feed-workspace">
+        <div class="feed-main">
+          <div id="feed-filters" class="chips filter">
+            <span class="chip on" data-filter="all" role="button" tabindex="0">全部</span>
+            <span class="chip" data-filter="active" role="button" tabindex="0">进行中</span>
+            <span class="chip" data-filter="Offer" role="button" tabindex="0">Offer</span>
+            <span class="chip" data-filter="reject" role="button" tabindex="0">未过</span>
+          </div>
+
+          <div id="feed-list" class="list"></div>
+          <button type="button" id="feed-more" class="more-btn hidden">加载更多</button>
         </div>
-        <div id="schedule-list" class="sch-list"></div>
-      </div>
 
-      <div id="feed-filters" class="chips filter">
-        <span class="chip on" data-filter="all" role="button" tabindex="0">全部</span>
-        <span class="chip" data-filter="active" role="button" tabindex="0">进行中</span>
-        <span class="chip" data-filter="Offer" role="button" tabindex="0">Offer</span>
-        <span class="chip" data-filter="reject" role="button" tabindex="0">未过</span>
+        <!-- 近期日程：移动端显示在列表上方，桌面端常驻右侧粘性栏 -->
+        <aside id="schedule" class="schedule hidden" aria-label="近期日程">
+          <div class="sch-head">
+            <span class="sch-title">日程</span>
+            <span id="sch-meta" class="sch-meta"></span>
+            <button type="button" id="sch-toggle" class="sch-toggle" aria-expanded="true">收起</button>
+          </div>
+          <div id="schedule-list" class="sch-list"></div>
+        </aside>
       </div>
-
-      <div id="feed-list" class="list"></div>
-      <button type="button" id="feed-more" class="more-btn hidden">加载更多</button>
     </section>
 
     <!-- 搜索 -->
@@ -210,76 +240,82 @@
       <button id="btn-save" class="link-btn primary">保存</button>
     </div>
     <div class="edit-scroll">
-      <div class="card form-card mode-single" id="form-card">
-        <div class="seg" id="f-mode">
-          <button type="button" class="seg-btn on" data-mode="single">单个单位</button>
-          <button type="button" class="seg-btn" data-mode="group">集团投递</button>
-        </div>
-        <!-- 单个单位模式 -->
-        <div id="single-fields">
-          <div class="fr2">
-            <div><span class="f-label req">单位名称</span><input id="f-company" list="company-list" placeholder="字节跳动"><div id="err-company" class="field-err hidden"></div></div>
-            <div><span class="f-label">集团名称</span><input id="f-group-single" list="group-list" placeholder="选填"><div id="group-hint-single" class="input-hint hidden"></div></div>
+      <div class="form-card mode-single" id="form-card">
+        <div class="card form-primary">
+          <div class="seg" id="f-mode">
+            <button type="button" class="seg-btn on" data-mode="single">单个单位</button>
+            <button type="button" class="seg-btn" data-mode="group">集团投递</button>
           </div>
-          <div class="form-row col">
-            <div class="sec-head">
-              <span class="f-label">岗位</span>
-              <button type="button" id="f-pos-batch" class="pos-toggle" aria-expanded="false" aria-controls="batch-box">批量粘贴</button>
-              <button type="button" id="f-pos-smart" class="pos-link" aria-expanded="false" aria-controls="smart-box">智能识别</button>
+          <!-- 单个单位模式 -->
+          <div id="single-fields">
+            <div class="fr2">
+              <div><span class="f-label req">单位名称</span><input id="f-company" list="company-list" placeholder="字节跳动"><div id="err-company" class="field-err hidden"></div></div>
+              <div><span class="f-label">集团名称</span><input id="f-group-single" list="group-list" placeholder="选填"><div id="group-hint-single" class="input-hint hidden"></div></div>
             </div>
-            <div id="single-positions" class="p-list"></div>
-            <button type="button" id="p-add-single" class="p-add">添加岗位</button>
-            <div id="batch-box" class="batch-box hidden">
-              <textarea id="f-position-multi" rows="3" placeholder="每行一个岗位"></textarea>
-            </div>
-            <div id="smart-box" class="batch-box hidden">
-              <textarea id="f-smart-text" rows="4" placeholder="粘贴招聘信息"></textarea>
-              <div class="smart-actions">
-                <button type="button" id="smart-run" class="btn-mini">识别</button>
-                <button type="button" id="smart-cancel" class="btn-mini ghost">取消</button>
+            <div class="form-row col">
+              <div class="sec-head">
+                <span class="f-label">岗位</span>
+                <button type="button" id="f-pos-batch" class="pos-toggle" aria-expanded="false" aria-controls="batch-box">批量粘贴</button>
+                <button type="button" id="f-pos-smart" class="pos-link" aria-expanded="false" aria-controls="smart-box">智能识别</button>
               </div>
-              <div id="smart-preview" class="hidden"></div>
+              <div id="single-positions" class="p-list"></div>
+              <button type="button" id="p-add-single" class="p-add">添加岗位</button>
+              <div id="batch-box" class="batch-box hidden">
+                <textarea id="f-position-multi" rows="3" placeholder="每行一个岗位"></textarea>
+              </div>
+              <div id="smart-box" class="batch-box hidden">
+                <textarea id="f-smart-text" rows="4" placeholder="粘贴招聘信息"></textarea>
+                <div class="smart-actions">
+                  <button type="button" id="smart-run" class="btn-mini">识别</button>
+                  <button type="button" id="smart-cancel" class="btn-mini ghost">取消</button>
+                </div>
+                <div id="smart-preview" class="hidden"></div>
+              </div>
+              <div id="err-positions" class="field-err hidden"></div>
             </div>
-            <div id="err-positions" class="field-err hidden"></div>
           </div>
-        </div>
-        <!-- 集团投递模式 -->
-        <div id="group-fields" class="hidden">
-          <div class="form-row col"><span class="f-label req">集团名称</span><input id="f-group" list="group-list" placeholder="中信银行"><div id="group-hint" class="input-hint hidden"></div><div id="err-group" class="field-err hidden"></div></div>
-          <div class="form-row col"><span class="f-label req">单位</span>
-            <div id="g-rows"></div>
-            <div class="g-foot">
-              <button type="button" id="g-add" class="g-add">添加单位</button>
-              <div id="g-count" class="count-badge"></div>
+          <!-- 集团投递模式 -->
+          <div id="group-fields" class="hidden">
+            <div class="form-row col"><span class="f-label req">集团名称</span><input id="f-group" list="group-list" placeholder="中信银行"><div id="group-hint" class="input-hint hidden"></div><div id="err-group" class="field-err hidden"></div></div>
+            <div class="form-row col"><span class="f-label req">单位</span>
+              <div id="g-rows"></div>
+              <div class="g-foot">
+                <button type="button" id="g-add" class="g-add">添加单位</button>
+                <div id="g-count" class="count-badge"></div>
+              </div>
+              <div id="err-units" class="field-err hidden"></div>
             </div>
-            <div id="err-units" class="field-err hidden"></div>
           </div>
         </div>
-        <div class="form-row col" id="row-link"><span class="f-label">投递链接</span><input id="f-link" placeholder="https://..."></div>
-        <!-- 当前阶段 -->
-        <div class="form-row col" id="row-stage">
-          <div class="sec-head">
-            <span class="f-label">当前阶段</span>
-            <button type="button" id="scope-indicator" class="scope-indicator hidden" title="点击恢复全部岗位">全部岗位</button>
+        <div class="card form-aside">
+          <div class="form-row col" id="row-link"><span class="f-label">投递链接</span><input id="f-link" placeholder="https://..."></div>
+          <!-- 当前阶段 -->
+          <div class="form-row col" id="row-stage">
+            <div class="sec-head">
+              <span class="f-label">当前阶段</span>
+              <button type="button" id="scope-indicator" class="scope-indicator hidden" title="点击恢复全部岗位">全部岗位</button>
+            </div>
+            <div id="edit-stages" class="chips"></div>
           </div>
-          <div id="edit-stages" class="chips"></div>
-        </div>
-        <!-- 各阶段日期 -->
-        <div class="form-row col" id="row-dates">
-          <button type="button" class="fold-head" id="dates-toggle" aria-expanded="false">
-            <span class="f-label">各阶段日期</span>
-            <span class="fold-meta" id="dates-meta">未填</span>
-            <span class="fold-arrow" id="dates-arrow">▾</span>
-          </button>
-          <div id="edit-dates" class="fold-body hidden"></div>
+          <!-- 各阶段日期 -->
+          <div class="form-row col" id="row-dates">
+            <button type="button" class="fold-head" id="dates-toggle" aria-expanded="false">
+              <span class="f-label">各阶段日期</span>
+              <span class="fold-meta" id="dates-meta">未填</span>
+              <span class="fold-arrow" id="dates-arrow">▾</span>
+            </button>
+            <div id="edit-dates" class="fold-body hidden"></div>
+          </div>
+          <div class="form-danger-acts">
+            <button id="btn-discard-draft" class="btn ghost block hidden">放弃草稿</button>
+            <button id="btn-delete" class="btn danger block hidden">删除记录</button>
+          </div>
         </div>
         <datalist id="group-list"></datalist>
         <datalist id="company-list"></datalist>
         <datalist id="position-list"></datalist>
         <datalist id="base-list"></datalist>
       </div>
-      <button id="btn-discard-draft" class="btn ghost block hidden">放弃草稿</button>
-      <button id="btn-delete" class="btn danger block hidden">删除记录</button>
     </div>
   </section>
 </div>
