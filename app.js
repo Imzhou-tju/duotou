@@ -1042,45 +1042,38 @@ function renderDatalists() {
   fill('#base-list', bases);
 }
 
-// ---------- 阶段流水线（步骤条展示当前所处流程） ----------
+// ---------- 阶段流水线（7 段式建筑进度槽：统一色系、无糖葫芦彩点） ----------
+function reachedStageIndex(rec) {
+  const curStage = rec.stage || '投递';
+  const idx = STAGES.indexOf(curStage);
+  if (idx >= 0) return idx;
+  // 终态（拒绝 / 放弃）：按 stage_dates 推断曾推进到的最远阶段
+  const reached = Object.keys(rec.stage_dates || {}).filter(s => STAGES.indexOf(s) >= 0)
+    .sort((a, b) => STAGES.indexOf(b) - STAGES.indexOf(a));
+  return reached.length ? STAGES.indexOf(reached[0]) : 0;
+}
 function pipelineHTML(rec) {
   const currentStage = rec.stage || '投递';
   const isTerminal = TERMINAL.includes(currentStage);
-  const curIdx = STAGES.indexOf(currentStage);
-  const color = COLORS[currentStage] || '#1D4ED8';
-
-  // 连线进度百分比（两端节点中心对齐）
-  let fillPercent = 0;
-  if (curIdx > 0) {
-    fillPercent = (curIdx / (STAGES.length - 1)) * 100;
-  }
+  const curIdx = reachedStageIndex(rec);
+  const color = COLORS[currentStage] || 'var(--brand)';
 
   const stepsHTML = STAGES.map((s, i) => {
-    const isPast = curIdx >= 0 && i < curIdx;
-    const isCurrent = s === currentStage;
-    const sColor = COLORS[s] || '#1D4ED8';
-
+    const isPast = i < curIdx;
+    const isCurrent = !isTerminal && i === curIdx;
+    const isStop = isTerminal && i === curIdx;
     let cls = 'pl-step';
     if (isPast) cls += ' done';
     if (isCurrent) cls += ' current';
-
-    const dotStyle = isCurrent
-      ? `background:${sColor}; border-color:${sColor}; box-shadow:0 0 0 3px color-mix(in srgb, ${sColor} 22%, transparent);`
-      : (isPast ? `background:${sColor}; border-color:${sColor};` : '');
-    const textStyle = isCurrent ? `color:${sColor}; font-weight:700;` : '';
-
+    if (isStop) cls += ' stop';
     return `<div class="${cls}">
-      <span class="pl-dot" style="${dotStyle}"></span>
-      <span class="pl-text" style="${textStyle}">${s}</span>
+      <span class="pl-seg"></span>
+      <span class="pl-text">${s}</span>
     </div>`;
   }).join('');
 
-  return `<div class="pipeline-wrap">
-    <div class="pipeline">
-      <div class="pl-line"></div>
-      <div class="pl-fill" style="width:calc((100% - 100% / 7) * ${curIdx >= 0 ? curIdx / (STAGES.length - 1) : 0}); background:${color};"></div>
-      ${stepsHTML}
-    </div>
+  return `<div class="pipeline-wrap" style="--pl-c:${color}">
+    <div class="pipeline${isTerminal ? ' is-term' : ''}">${stepsHTML}</div>
   </div>`;
 }
 // ---------- 投递卡片 ----------
@@ -3088,35 +3081,17 @@ function shortCity(base) {
   const afterProv = s.includes('省') ? s.split('省').pop() : s;
   return afterProv.replace(/市$/, '');
 }
-// 紧凑版流程条：与 pipelineHTML 同一套节点/连线算法，去掉阶段文字
+// 紧凑版分段流程槽（弹层子岗位行用）
 function pipelineMiniHTML(rec) {
   const curStage = rec.stage || '投递';
   const isTerm = TERMINAL.includes(curStage);
-  let curIdx = STAGES.indexOf(curStage);
-  if (isTerm) {
-    // 终态不在流程内，按 stage_dates 里已记录的流程阶段推断走到哪一步（取最靠后的那个）
-    const reached = Object.keys(rec.stage_dates || {}).filter(s => STAGES.indexOf(s) >= 0)
-      .sort((a, b) => STAGES.indexOf(b) - STAGES.indexOf(a));
-    curIdx = reached.length ? STAGES.indexOf(reached[0]) : -1;
-  }
-  const termColor = COLORS[curStage] || '#64748B';
-  const color = isTerm ? termColor : (COLORS[curStage] || '#1D4ED8');
-  const dots = STAGES.map((s, i) => {
-    const isCurrent = !isTerm && s === curStage;
-    const isStop = isTerm && i === curIdx;          // 终止在这一步
-    const isPast = curIdx >= 0 && i < curIdx;
-    const sColor = COLORS[s] || '#1D4ED8';
-    let style = '';
-    if (isStop) style = `background:${termColor};border-color:${termColor};box-shadow:0 0 0 2px color-mix(in srgb, ${termColor} 25%, transparent);`;
-    else if (isCurrent) style = `background:${sColor};border-color:${sColor};box-shadow:0 0 0 2px color-mix(in srgb, ${sColor} 25%, transparent);`;
-    else if (isPast) style = `background:${sColor};border-color:${sColor};`;
-    return `<span class="pm-dot${isCurrent ? ' cur' : ''}${isStop ? ' stop' : ''}" style="${style}"></span>`;
+  const curIdx = reachedStageIndex(rec);
+  const color = COLORS[curStage] || 'var(--brand)';
+  const segs = STAGES.map((_, i) => {
+    const cls = i < curIdx ? 'pm-seg done' : (i === curIdx ? (isTerm ? 'pm-seg stop' : 'pm-seg cur') : 'pm-seg');
+    return `<span class="${cls}"></span>`;
   }).join('');
-  return `<div class="pmini">
-    <span class="pm-line"></span>
-    <span class="pm-fill" style="width:${curIdx > 0 ? `calc((100% - 8px) * ${curIdx / (STAGES.length - 1)})` : '0'};background:${color};"></span>
-    ${dots}
-  </div>`;
+  return `<div class="pmini" style="--pl-c:${color}">${segs}</div>`;
 }
 // 集团弹层：先按单位分组，再列出该单位下的各岗位；点任意岗位进它的详情
 function openGroupSheet(groupName) {

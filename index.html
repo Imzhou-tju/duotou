@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#EFF2F5">
+<meta name="theme-color" content="#F3F4F2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -14,12 +14,12 @@
 <!-- 版本号：改动 app.js / style.css 后同步更新 v= 以刷新浏览器缓存 -->
 <link rel="preload" as="script" href="config.js">
 <link rel="preload" as="script" href="vendor/supabase-js.js">
-<link rel="preload" as="script" href="app.js?v=20261206-4" data-app>
-<link rel="stylesheet" href="style.css?v=20261206-4">
+<link rel="preload" as="script" href="app.js?v=20261206-5" data-app>
+<link rel="stylesheet" href="style.css?v=20261206-5">
 <script>
 /* 主题：在样式表生效前把上次的亮/暗选择写到 <html data-theme>，避免暗色首屏闪烁。 */
 (function () {
-  var DARK_META = '#0B0E12', LIGHT_META = '#EFF2F5';
+  var DARK_META = '#0C0F12', LIGHT_META = '#F3F4F2';
   function current() { return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
   function apply(t) {
     document.documentElement.setAttribute('data-theme', t);

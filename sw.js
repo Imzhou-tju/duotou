@@ -2,14 +2,14 @@
  * 只缓存同源静态壳文件，绝不拦截 Supabase API / Storage 跨源请求。
  * 手机下拉刷新时从本地 CacheStorage 毫秒级返回静态资源，同时后台静默拉取新版供下次生效。
  */
-const CACHE = 'duotou-shell-20261206-4';
+const CACHE = 'duotou-shell-20261206-5';
 const SHELL = [
   './',
   './index.html',
-  './style.css?v=20261206-4',
+  './style.css?v=20261206-5',
   './config.js',
   './vendor/supabase-js.js',
-  './app.js?v=20261206-4',
+  './app.js?v=20261206-5',
   './icon.svg',
   './manifest.webmanifest',
 ];
