@@ -778,14 +778,27 @@ async function enterApp() {
   $('#view-auth').classList.add('hidden');
   $('#app-root').classList.remove('hidden');
   $('#user-email').textContent = user.email || '';
-  await loadRecords();
-  // 登录过期被弹回去的：登录成功后直接回编辑页，草稿原样恢复（内容一直在本地存着）
+  // 有本地缓存时直接 0ms 首屏秒开，远端数据放后台静默刷新，不再卡在启动页死等跨境 RTT
+  const cached = readRecordsCache();
+  if (cached !== null) {
+    applyRecords(cached);
+    loadState = 'ok';
+    renderDatalists();
+  } else {
+    loadState = 'loading';
+  }
+  // 登录过期被弹回去的：登录成功后直接回编辑页，草稿原样恢复
   if (authReturnEdit) {
     authReturnEdit = false;
     const d = readDraft();
-    if (d && !draftIsEmpty(d)) { restoreDraft(d); return; }
+    if (d && !draftIsEmpty(d)) {
+      restoreDraft(d);
+      loadRecords({ background: true });
+      return;
+    }
   }
   showView('feed');
+  loadRecords({ background: true });
 }
 
 // 写库前先确认登录态。supabase-js 的 insert / update / delete 不会自动刷新过期令牌，
@@ -846,43 +859,85 @@ function purgeRecordsCache() {
   const k = recordsCacheKey(); if (!k) return;
   try { localStorage.removeItem(k); } catch (e) { /* 忽略 */ }
 }
-// 数据落到 records：阶段按日期推导（历史数据里 stage 可能是旧值，以日期为准）
-function applyRecords(rows) {
-  records = (rows || []).map(r => {
-    const derived = stageFromDates(r.stage_dates);
-    if (derived) r.stage = derived;
-    return r;
-  });
+// 数据落到 records：按 update_time 倒序整理，阶段按日期推导
+let localMutationSeq = 0;      // 本地乐观变更计数：防止慢速后台拉取覆盖掉刚刚发生的本地修改
+let lastCacheJSON = '';        // 上次渲染对应的序列化指纹：远端无变更时跳过无效重绘
+function normalizeRecordRow(r) {
+  const row = { ...r };
+  const derived = stageFromDates(row.stage_dates);
+  if (derived) row.stage = derived;
+  return row;
 }
-async function loadRecords() {
-  loadState = 'loading';
-  loadErrorMessage = '';
-  // 有缓存先画一版：不进「拉取中」状态，列表直接可见
-  const cached = readRecordsCache();
-  if (cached && cached.length) {
-    applyRecords(cached);
-    loadState = 'ok';
-    renderDatalists();
-    renderFeed();
-    renderSearch();
+function sortRecordsByUpdateDesc(rows) {
+  return rows.sort((a, b) => (new Date(b.update_time || 0).getTime() || 0) - (new Date(a.update_time || 0).getTime() || 0));
+}
+function applyRecords(rows) {
+  records = sortRecordsByUpdateDesc((rows || []).map(normalizeRecordRow));
+  lastCacheJSON = JSON.stringify(rows || []);
+}
+// 局部合并新增/更新行到本地状态与缓存，省掉全表重拉
+function upsertLocalRecords(rows) {
+  if (!Array.isArray(rows) || !rows.length) return;
+  localMutationSeq++;
+  const map = new Map(records.map(r => [String(r.id), r]));
+  for (const r of rows) {
+    if (r && r.id != null) map.set(String(r.id), normalizeRecordRow(r));
+  }
+  records = sortRecordsByUpdateDesc([...map.values()]);
+  lastCacheJSON = JSON.stringify(records);
+  writeRecordsCache(records);
+  renderDatalists();
+}
+function removeLocalRecord(id) {
+  localMutationSeq++;
+  records = records.filter(r => String(r.id) !== String(id));
+  lastCacheJSON = JSON.stringify(records);
+  writeRecordsCache(records);
+  renderDatalists();
+}
+async function loadRecords(opts) {
+  const bg = !!(opts && opts.background);
+  const startMut = localMutationSeq;
+  const hasLocal = records.length > 0 || loadState === 'ok';
+  if (!bg || !hasLocal) {
+    loadState = 'loading';
+    loadErrorMessage = '';
+    const cached = readRecordsCache();
+    if (cached && cached.length) {
+      applyRecords(cached);
+      loadState = 'ok';
+      renderDatalists();
+      if (currentView === 'feed') renderFeed();
+      else if (currentView === 'search') renderSearch();
+    }
   }
   try {
     const { data, error } = await sb.from('applications')
       .select('*').order('update_time', { ascending: false });
     if (error) throw new Error(error.message);
-    applyRecords(data || []);
+    // 拉取期间用户已触发本地写操作：放弃用旧快照覆写，由写操作链路负责维护最新状态
+    if (localMutationSeq !== startMut) return;
+    const rows = data || [];
+    const nextJSON = JSON.stringify(rows);
+    const changed = nextJSON !== lastCacheJSON || loadState !== 'ok';
+    applyRecords(rows);
     loadState = 'ok';
-    writeRecordsCache(data || []);   // 只有拉成功了才更新缓存，失败时保留旧版
+    writeRecordsCache(rows);
+    if (changed) {
+      renderDatalists();
+      if (currentView === 'feed') renderFeed();
+      else if (currentView === 'search') renderSearch();
+    }
   } catch (e) {
-    // 有缓存就不拿网络错误吓人：界面已经有数据，下次刷新再试
-    if (!cached || !cached.length) {
+    if (localMutationSeq !== startMut) return;
+    if (!records.length) {
       loadState = 'error';
       loadErrorMessage = (e && e.message) || String(e);
+      if (currentView === 'feed') renderFeed();
+      else if (currentView === 'search') renderSearch();
     } else {
       loadState = 'ok';
     }
-  } finally {
-    renderDatalists();
   }
 }
 // ---------- 输入候选 ----------
@@ -1407,7 +1462,6 @@ function buildDraft() {
     groupEditStageDates: groupEditStageDates ? { ...groupEditStageDates } : null,
     groupEditStageTimes: groupEditStageTimes ? { ...groupEditStageTimes } : null,
     groupEditStage: groupEditStage || '投递',
-    savedAt: Date.now(),
   };
 }
 // 空草稿不落盘：只判断用户主动填的文本 / 图片；投递日、各阶段日期等有默认值的字段不算「内容」
@@ -1428,9 +1482,13 @@ function persistDraft() {
   let d = null;
   try { d = buildDraft(); } catch (e) { return; }
   if (draftIsEmpty(d)) { clearDraft(); return; }
-  const s = JSON.stringify(d);
-  if (s === lastDraftSnapshot) return;
-  try { localStorage.setItem(draftStorageKey(), s); lastDraftSnapshot = s; } catch (e) { /* 存储满 / 隐私模式，忽略 */ }
+  // 剥离 savedAt 比对纯净内容，避免每秒因时间戳变化触发无效同步写盘
+  const sig = JSON.stringify(d);
+  if (sig === lastDraftSnapshot) return;
+  try {
+    localStorage.setItem(draftStorageKey(), JSON.stringify({ ...d, savedAt: Date.now() }));
+    lastDraftSnapshot = sig;
+  } catch (e) { /* 存储满 / 隐私模式，忽略 */ }
 }
 function startDraftPolling() {
   stopDraftPolling();
@@ -2682,30 +2740,39 @@ async function doSaveSingleRecord() {
   if (!list.length) list.push({ name: null, base: null, remark: null, imgs: [], ...stagePayloadOf({ stage: draftStage, stageDates: draftDates }) });
   if (list.length > MAX_RECORDS) { toast(`一次最多提交 ${MAX_RECORDS} 条投递，请分批添加`); return; }
   let error = null, n = 0;
+  const savedRows = [];
   if (editingId) {
     const first = list[0];
-    const r = await sb.from('applications').update({ ...base, position: first.name, base: first.base, remark: first.remark, remark_images: first.imgs, stage: first.stage, stage_dates: first.stage_dates, stage_dates_at: first.stage_dates_at, apply_date: first.apply_date }).eq('id', editingId);
-    error = r.error; n = 1;
+    const firstPayload = { ...base, position: first.name, base: first.base, remark: first.remark, remark_images: first.imgs, stage: first.stage, stage_dates: first.stage_dates, stage_dates_at: first.stage_dates_at, apply_date: first.apply_date };
     const rest = list.slice(1);
-    if (!error && rest.length) {
-      const r2 = await sb.from('applications').insert(rest.map(x => ({ ...base, position: x.name, base: x.base, remark: x.remark, remark_images: x.imgs, stage: x.stage, stage_dates: x.stage_dates, stage_dates_at: x.stage_dates_at, apply_date: x.apply_date })));
-      error = r2.error; n += rest.length;
+    const jobs = [sb.from('applications').update(firstPayload).eq('id', editingId).select()];
+    if (rest.length) {
+      jobs.push(sb.from('applications').insert(rest.map(x => ({ ...base, position: x.name, base: x.base, remark: x.remark, remark_images: x.imgs, stage: x.stage, stage_dates: x.stage_dates, stage_dates_at: x.stage_dates_at, apply_date: x.apply_date }))).select());
     }
+    const results = await Promise.all(jobs);
+    for (const r of results) {
+      if (r.error) { error = r.error; break; }
+      if (Array.isArray(r.data)) savedRows.push(...r.data);
+    }
+    n = list.length;
   } else {
-    const r = await sb.from('applications').insert(list.map(x => ({ ...base, position: x.name, base: x.base, remark: x.remark, remark_images: x.imgs, stage: x.stage, stage_dates: x.stage_dates, stage_dates_at: x.stage_dates_at, apply_date: x.apply_date })));
+    const r = await sb.from('applications').insert(list.map(x => ({ ...base, position: x.name, base: x.base, remark: x.remark, remark_images: x.imgs, stage: x.stage, stage_dates: x.stage_dates, stage_dates_at: x.stage_dates_at, apply_date: x.apply_date }))).select();
     error = r.error; n = list.length;
+    if (!error && Array.isArray(r.data)) savedRows.push(...r.data);
   }
   if (error) { toast('保存失败：' + friendlySaveError(error), 'error'); return; }
-  if (editingId) await removeStaleImages(beforeImgs, list[0] && list[0].imgs);
+  // 清理旧图不阻塞切回首页
+  if (editingId) removeStaleImages(beforeImgs, list[0] && list[0].imgs).catch(() => {});
   const gName = base.group_name;
   toast(gName
     ? (n > 1 ? `已添加 ${n} 条投递，归入「${gName}」` : `已保存，归入「${gName}」`)
     : (n > 1 ? `已添加 ${n} 条投递` : '已保存'));
-  stopDraftPolling();   // 保存成功：草稿使命完成，停轮询并清除，别让残留表单又被写回草稿
+  stopDraftPolling();
   clearDraft();
   editingId = null;
   draftGroup = '';
-  await loadRecords();
+  if (savedRows.length) upsertLocalRecords(savedRows);
+  else loadRecords({ background: true });
   showView('feed');
 }
 // 集团投递保存：集团名必填；每个单位下的每个岗位展开成一条记录（company=集团名、sub_unit=具体单位）。
@@ -2769,27 +2836,29 @@ async function doSaveGroupRecord() {
 
   const updates = payload.filter(p => p.id);
   const inserts = payload.filter(p => !p.id).map(({ id, ...rest }) => rest);
-  let error = null;
-  for (const p of updates) {
+  // 所有更新与批量新增并行发出，避免串行 N 次跨境 RTT
+  const jobs = updates.map(p => {
     const { id, ...rest } = p;
-    const r = await sb.from('applications').update(rest).eq('id', id);
+    return sb.from('applications').update(rest).eq('id', id).select();
+  });
+  if (inserts.length) jobs.push(sb.from('applications').insert(inserts).select());
+  const results = await Promise.all(jobs);
+  let error = null;
+  const savedRows = [];
+  for (const r of results) {
     if (r.error) { error = r.error; break; }
-  }
-  if (!error && inserts.length) {
-    const r = await sb.from('applications').insert(inserts);
-    if (r.error) error = r.error;
+    if (Array.isArray(r.data)) savedRows.push(...r.data);
   }
   if (error) { toast('保存失败：' + friendlySaveError(error), 'error'); return; }
-  for (const p2 of updates) {
-    const before = beforeImgs.get(p2.id) || [];
-    await removeStaleImages(before, p2.remark_images);
-  }
+  // 清理旧图放到后台异步执行，不阻塞切页
+  Promise.all(updates.map(p2 => removeStaleImages(beforeImgs.get(p2.id) || [], p2.remark_images))).catch(() => {});
   toast(editingId ? '已保存' : (payload.length > 1 ? `已添加 ${payload.length} 条投递` : '已保存'), 'success');
-  stopDraftPolling();   // 保存成功：停轮询并清除草稿
+  stopDraftPolling();
   clearDraft();
   editingId = null;
   draftGroup = '';
-  await loadRecords();
+  if (savedRows.length) upsertLocalRecords(savedRows);
+  else loadRecords({ background: true });
   showView('feed');
 }
 // 删除后给一次后悔机会：删之前把行内容留一份快照，撤销时原样写回。
@@ -2803,29 +2872,55 @@ async function deleteRecord(id) {
   if (!id) return;
   const row = records.find(r => r.id === id);
   if (!confirm('确定删除这条投递记录？')) return;
-  if (!(await ensureSession())) return;
-  const { error } = await sb.from('applications').delete().eq('id', id);
-  if (error) { toast('删除失败：' + friendlySaveError(error), 'error'); return; }
-  // 记录已删，图片留着就是孤儿文件，跟着删（失败只提示，不影响撤销）
-  await removeImageFiles(imgsOf(row).map(x => x.path));
-  lastDeleted = row || null;
-  toastAction(`已删除「${row ? (row.company || '未命名') : ''}」`, '撤销', restoreDeleted, 6000);
+  // 乐观删除：0ms 响应，后台落库失败则回滚
+  const snapshot = row ? { ...row } : null;
+  lastDeleted = snapshot;
   editingId = null;
+  removeLocalRecord(id);
   closeSheet();
-  await loadRecords();
   showView('feed');
+  toastAction(`已删除「${snapshot ? (snapshot.company || '未命名') : ''}」`, '撤销', restoreDeleted, 6000);
+  if (!(await ensureSession())) {
+    if (snapshot) upsertLocalRecords([snapshot]);
+    return;
+  }
+  const { error } = await sb.from('applications').delete().eq('id', id);
+  if (error) {
+    if (snapshot) {
+      upsertLocalRecords([snapshot]);
+      refreshListsAfterEdit();
+    }
+    toast('删除失败：' + friendlySaveError(error), 'error');
+    return;
+  }
+  if (snapshot) removeImageFiles(imgsOf(snapshot).map(x => x.path)).catch(() => {});
 }
 async function restoreDeleted() {
   const row = lastDeleted;
   lastDeleted = null;
   if (!row) return;
+  if (!(await ensureSession())) return;
   const payload = {};
   for (const f of WRITE_FIELDS) if (row[f] !== undefined) payload[f] = row[f];
-  const { error } = await sb.from('applications').insert(payload);
-  if (error) { toast('恢复失败：' + error.message, 'error'); return; }
-  await loadRecords();
+  // 先乐观恢复到原位，远端落库后用真实 id 替换
+  const tempId = '__restoring_' + Date.now();
+  upsertLocalRecords([{ ...row, id: tempId }]);
+  refreshListsAfterEdit();
   toast('已恢复', 'success');
-  if (currentView === 'feed') showView('feed');
+  const { data, error } = await sb.from('applications').insert(payload).select();
+  if (error) {
+    removeLocalRecord(tempId);
+    refreshListsAfterEdit();
+    toast('恢复失败：' + error.message, 'error');
+    return;
+  }
+  removeLocalRecord(tempId);
+  if (Array.isArray(data) && data.length) {
+    upsertLocalRecords(data);
+    refreshListsAfterEdit();
+  } else {
+    loadRecords({ background: true });
+  }
 }
 
 // ---------- 详情底部弹层 ----------
@@ -3087,9 +3182,15 @@ function refreshListsAfterEdit() {
 }
 // times：可选的「阶段 → 具体时间」整份快照。传了就整体替换该记录的时间表，
 // 不传则只按 dates 的增删同步（日期被清掉的项，时间也跟着清）。
-async function patchSheetDates(id, dates, msg, times) {
-  const ref = records.find(r => r.id === id); if (!ref) return;
-  if (!(await ensureSession())) return;
+// 单条记录的远端写入串行链：保证连续快点阶段/日期时 0ms 响应且按序落库不乱序覆盖
+const sheetSyncChains = new Map();
+function patchSheetDates(id, dates, msg, times) {
+  const ref = records.find(r => r.id === id); if (!ref) return Promise.resolve();
+  const prevRow = {
+    ...ref,
+    stage_dates: { ...(ref.stage_dates || {}) },
+    stage_dates_at: { ...timesOf(ref) },
+  };
   const next = { ...(ref.stage_dates || {}), ...dates };
   for (const k of Object.keys(next)) if (!next[k]) delete next[k];
   const derived = stageFromDates(next);
@@ -3098,7 +3199,7 @@ async function patchSheetDates(id, dates, msg, times) {
     nextTimes = {};
     for (const [s, t] of Object.entries(times)) {
       const v = cleanTime(t);
-      if (v && next[s]) nextTimes[s] = v;      // 只保留有日期的项
+      if (v && next[s]) nextTimes[s] = v;
     }
   } else {
     nextTimes = timesOf(ref);
@@ -3111,12 +3212,32 @@ async function patchSheetDates(id, dates, msg, times) {
     update_time: new Date().toISOString(),
     stage: derived || '投递',
   };
-  const { error } = await sb.from('applications').update(patch).eq('id', id);
-  if (error) { toast('更新失败：' + friendlySaveError(error), 'error'); return; }
-  if (msg) toast(msg, 'success');
-  await loadRecords();
+  // 乐观更新：0ms 立即反映到界面与本地缓存
+  upsertLocalRecords([{ ...ref, ...patch }]);
   refreshListsAfterEdit();
-  renderSheet(id);
+  if (sheetId === id) renderSheet(id);
+  if (msg) toast(msg, 'success');
+
+  const prevChain = sheetSyncChains.get(id) || Promise.resolve();
+  const job = prevChain.then(async () => {
+    if (!(await ensureSession())) {
+      upsertLocalRecords([prevRow]);
+      refreshListsAfterEdit();
+      if (sheetId === id) renderSheet(id);
+      return;
+    }
+    const { error } = await sb.from('applications').update(patch).eq('id', id);
+    if (error) {
+      upsertLocalRecords([prevRow]);
+      refreshListsAfterEdit();
+      if (sheetId === id) renderSheet(id);
+      toast('更新失败：' + friendlySaveError(error), 'error');
+    }
+  });
+  sheetSyncChains.set(id, job.finally(() => {
+    if (sheetSyncChains.get(id) === job) sheetSyncChains.delete(id);
+  }));
+  return job;
 }
 
 async function patchSheetDate(id, stage, value, opts) {
@@ -3157,14 +3278,18 @@ async function normalizeAllBases() {
   const pending = records.filter(r => r.base && normalizeLocation(r.base) !== r.base);
   if (!pending.length) { toast('所有 Base 已经是规范写法', 'success'); return; }
   if (!confirm(`将把 ${pending.length} 条记录的 Base 改写成标准地名（如「福建莆田」→「福建省莆田市」），继续？`)) return;
+  const updated = [];
   const jobs = pending.map(async r => {
-    const { error } = await sb.from('applications')
-      .update({ base: normalizeLocation(r.base), update_time: new Date().toISOString() })
-      .eq('id', r.id);
+    const patch = { base: normalizeLocation(r.base), update_time: new Date().toISOString() };
+    const { error } = await sb.from('applications').update(patch).eq('id', r.id);
+    if (!error) updated.push({ ...r, ...patch });
     return error ? 0 : 1;
   });
   const done = (await Promise.all(jobs)).reduce((a, b) => a + b, 0);
-  await loadRecords();
+  if (updated.length) {
+    upsertLocalRecords(updated);
+    refreshListsAfterEdit();
+  }
   toast(done ? `已规范 ${done} 条 Base 地名` : '规范失败，请重试');
 }
 
@@ -3212,14 +3337,24 @@ function closeSignupModal() {
 function bindEvents() {
   // 登录：读登录卡的输入框
   $('#btn-signin').addEventListener('click', async () => {
+    const btn = $('#btn-signin');
+    if (btn.disabled) return;
     const errEl = $('#auth-error'); errEl.textContent = ''; errEl.classList.remove('ok');
     const v = authValidate('signin', { email: '#auth-email', pass: '#auth-pass' });
     if (v.err) { errEl.textContent = v.err; $(v.focus).focus(); return; }
-    const { error } = await sb.auth.signInWithPassword({ email: v.email, password: v.pass });
-    if (error) { errEl.textContent = authErrorZh(error.message); return; }
-    const { data } = await sb.auth.getSession();
-    user = data.session.user;
-    await enterApp();
+    btn.disabled = true;
+    const oldTxt = btn.textContent;
+    btn.textContent = '登录中…';
+    try {
+      const { data, error } = await sb.auth.signInWithPassword({ email: v.email, password: v.pass });
+      if (error) { errEl.textContent = authErrorZh(error.message); return; }
+      user = (data && data.session && data.session.user)
+        || (await sb.auth.getSession()).data.session.user;
+      await enterApp();
+    } finally {
+      btn.disabled = false;
+      btn.textContent = oldTxt;
+    }
   });
   // 打开 / 关闭注册弹窗
   $('#btn-open-signup').addEventListener('click', openSignupModal);
