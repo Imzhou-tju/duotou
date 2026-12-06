@@ -3,27 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#2B6CFF">
+<meta name="theme-color" content="#F4F5F7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="多投">
-<title>多投 · 秋招投递记录</title>
+<title>多投</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon.svg">
-<!-- 版本号：改动 app.js / style.css 后，把下面两处 v= 的值同步改掉再提交，浏览器才会重新拉取新文件；
-     不改动则命中浏览器缓存，启动最快。preload 让 app.js 与 Supabase SDK 并行下载，少一段串行等待。 -->
+<!-- 版本号：改动 app.js / style.css 后同步更新 v= 以刷新浏览器缓存 -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
-<link rel="preload" as="script" href="app.js?v=20261010-12" data-app>
+<link rel="preload" as="script" href="app.js?v=20261206-1" data-app>
 <link rel="preload" as="script" href="vendor/supabase-js.js">
-<link rel="stylesheet" href="style.css?v=20261010-12">
+<link rel="stylesheet" href="style.css?v=20261206-1">
 <script>
-/* 主题：在样式表生效前把上次的亮/暗选择写到 <html data-theme>，暗色用户才不会先闪一屏白。
-   切换用事件委托挂在 document 上——顶栏、登录卡、启动卡三处按钮（.theme-toggle）都能触发，
-   且不依赖 app.js 是否已加载完。选择存 localStorage（key: duotou-theme），跟随系统不做，
-   只认用户显式点过的那一档。 */
+/* 主题：在样式表生效前把上次的亮/暗选择写到 <html data-theme>，避免暗色首屏闪烁。 */
 (function () {
-  var DARK_META = '#0B0C08', LIGHT_META = '#2B6CFF';
+  var DARK_META = '#0E1015', LIGHT_META = '#F4F5F7';
   function current() { return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
   function apply(t) {
     document.documentElement.setAttribute('data-theme', t);
@@ -52,14 +48,13 @@
       <svg class="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.3A8.5 8.5 0 1 1 10.7 3.4a6.9 6.9 0 0 0 9.9 9.9z"/></svg>
     </button>
     <div class="logo">多投</div>
-    <div class="sub">秋招投递记录 · 云端同步</div>
+    <div class="sub">秋招投递记录</div>
     <input id="auth-email" type="email" placeholder="邮箱" autocomplete="email">
     <input id="auth-pass" type="password" placeholder="密码" autocomplete="current-password">
     <div id="auth-error" class="auth-error"></div>
-    <!-- 连通性探测不通过时显示：说明白是网络到不了服务器，不是密码错 -->
     <div id="auth-net-hint" class="auth-net-hint hidden"></div>
     <button id="btn-signin" class="btn primary block">登录</button>
-    <button type="button" id="btn-open-signup" class="btn-link block">还没有账号？注册一个</button>
+    <button type="button" id="btn-open-signup" class="btn-link block">注册账号</button>
   </div>
 
   <!-- 注册弹窗 -->
@@ -67,12 +62,12 @@
     <div class="modal-backdrop" data-close-signup></div>
     <div class="modal-card">
       <div class="modal-head">
-        <span id="signup-title" class="modal-title">注册新账号</span>
+        <span id="signup-title" class="modal-title">注册账号</span>
         <button type="button" class="modal-x" data-close-signup aria-label="关闭">×</button>
       </div>
       <input id="signup-email" type="email" placeholder="邮箱" autocomplete="email">
-      <input id="signup-pass" type="password" placeholder="密码（至少 6 位）" autocomplete="new-password">
-      <input id="signup-pass2" type="password" placeholder="再次输入密码" autocomplete="new-password">
+      <input id="signup-pass" type="password" placeholder="密码（6 位以上）" autocomplete="new-password">
+      <input id="signup-pass2" type="password" placeholder="确认密码" autocomplete="new-password">
       <div id="signup-error" class="auth-error"></div>
       <button id="btn-signup" class="btn primary block">注册</button>
     </div>
@@ -82,13 +77,15 @@
 <!-- 主应用 -->
 <div id="app-root" class="hidden">
   <header class="topbar">
-    <div class="brand">多投</div>
-    <div class="spacer"></div>
-    <button type="button" class="theme-toggle" aria-label="切换深色 / 浅色模式">
-      <svg class="ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.1"/><path d="M12 2.6v2.1M12 19.3v2.1M2.6 12h2.1M19.3 12h2.1M5.35 5.35l1.5 1.5M17.15 17.15l1.5 1.5M18.65 5.35l-1.5 1.5M6.85 17.15l-1.5 1.5"/></svg>
-      <svg class="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.3A8.5 8.5 0 1 1 10.7 3.4a6.9 6.9 0 0 0 9.9 9.9z"/></svg>
-    </button>
-    <span id="user-email" class="user-email"></span>
+    <div class="topbar-inner">
+      <div class="brand">多投</div>
+      <div class="spacer"></div>
+      <span id="user-email" class="user-email"></span>
+      <button type="button" class="theme-toggle" aria-label="切换深色 / 浅色模式">
+        <svg class="ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.1"/><path d="M12 2.6v2.1M12 19.3v2.1M2.6 12h2.1M19.3 12h2.1M5.35 5.35l1.5 1.5M17.15 17.15l1.5 1.5M18.65 5.35l-1.5 1.5M6.85 17.15l-1.5 1.5"/></svg>
+        <svg class="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.3A8.5 8.5 0 1 1 10.7 3.4a6.9 6.9 0 0 0 9.9 9.9z"/></svg>
+      </button>
+    </div>
   </header>
 
   <main>
@@ -103,16 +100,16 @@
         </div>
       </div>
 
-      <!-- 未保存草稿提示：上次填写中途关闭，这里给出「继续填写 / 丢弃」两个入口 -->
+      <!-- 未保存草稿提示 -->
       <div id="draft-banner" class="draft-banner hidden">
-        <div class="db-main"><span class="db-dot" aria-hidden="true"></span><span id="draft-banner-text" class="db-text">有未保存的投递草稿</span></div>
+        <div class="db-main"><span class="db-dot" aria-hidden="true"></span><span id="draft-banner-text" class="db-text">未保存草稿</span></div>
         <div class="db-actions">
-          <button type="button" id="draft-resume" class="db-btn">继续填写</button>
+          <button type="button" id="draft-resume" class="db-btn">继续</button>
           <button type="button" id="draft-discard" class="db-btn ghost">丢弃</button>
         </div>
       </div>
 
-      <!-- 日程：今天起 7 天内有日期的阶段，按日期分组展示（具体时间可填可不填）；没有安排时整块不显示 -->
+      <!-- 近期日程 -->
       <div id="schedule" class="schedule hidden">
         <div class="sch-head">
           <span class="sch-title">日程</span>
@@ -139,7 +136,7 @@
         <div class="search-bar">
           <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-3.5-3.5"/></svg>
           <input id="search-kw" type="search" autocomplete="off" enterkeyhint="search"
-                 placeholder="搜索 公司 / 岗位 / Base" aria-label="搜索公司、岗位或 Base 地">
+                 placeholder="公司、岗位或地点" aria-label="搜索公司、岗位或 Base 地">
           <button type="button" id="search-kw-clear" class="search-x hidden" aria-label="清空关键词">×</button>
           <button type="submit" class="search-go">搜索</button>
         </div>
@@ -147,7 +144,7 @@
         <div class="search-sortbar">
           <span id="search-count" class="count"></span>
           <button type="button" id="search-clear" class="link-btn hidden">清空</button>
-          <label class="sort-wrap"><span class="sort-label">排序</span>
+          <label class="sort-wrap">
             <select id="search-sort" class="sort-select" aria-label="排序方式">
               <option value="update">最近更新</option>
               <option value="apply">投递日期</option>
@@ -163,23 +160,19 @@
     <!-- 我 -->
     <section id="view-account" class="view hidden">
       <div class="card account-card">
-        <div class="avatar" id="account-avatar">周</div>
-        <div>
-          <div class="acc-email" id="account-email"></div>
-          <div class="acc-sub">已开启云端同步</div>
-        </div>
+        <div class="avatar" id="account-avatar">我</div>
+        <div class="acc-email" id="account-email"></div>
       </div>
       <div class="menu">
-        <button class="menu-item" id="btn-fix-base">规范已有 Base 地名<span class="mi-arrow">›</span></button>
-        <button class="menu-item" id="btn-export">导出 CSV 备份<span class="mi-arrow">›</span></button>
+        <button class="menu-item" id="btn-fix-base">规范 Base 地名<span class="mi-arrow">›</span></button>
+        <button class="menu-item" id="btn-export">导出 CSV<span class="mi-arrow">›</span></button>
         <button class="menu-item danger" id="btn-signout">退出登录<span class="mi-arrow">›</span></button>
       </div>
-      <div class="acc-foot">数据仅本人可见 · Free Plan 不自动备份，建议定期导出</div>
     </section>
   </main>
 
-  <!-- 底部标签栏 -->
-  <nav class="tabbar">
+  <!-- 导航栏（移动端底栏 / 桌面端顶栏内嵌） -->
+  <nav class="tabbar" aria-label="主导航">
     <button class="tab on" data-nav="feed">
       <svg viewBox="0 0 24 24" class="ico"><path d="M4 11.5 12 4l8 7.5M6 10v9h12v-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span>首页</span>
@@ -194,8 +187,11 @@
     </button>
   </nav>
 
-  <!-- 悬浮添加按钮 -->
-  <button id="fab" class="fab" aria-label="添加投递">+</button>
+  <!-- 新建投递按钮 -->
+  <button id="fab" class="fab" aria-label="添加投递">
+    <svg class="fab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    <span class="fab-txt">新建</span>
+  </button>
 
   <!-- 详情底部弹层 -->
   <div id="sheet" class="sheet hidden">
@@ -213,18 +209,17 @@
       <div id="edit-title" class="edit-title">添加投递</div>
       <button id="btn-save" class="link-btn primary">保存</button>
     </div>
-      <div class="edit-scroll">
+    <div class="edit-scroll">
       <div class="card form-card mode-single" id="form-card">
         <div class="seg" id="f-mode">
           <button type="button" class="seg-btn on" data-mode="single">单个单位</button>
           <button type="button" class="seg-btn" data-mode="group">集团投递</button>
         </div>
-        <div class="seg-note" id="mode-note">一个单位，可填多个岗位；每个岗位生成一条记录</div>
         <!-- 单个单位模式 -->
         <div id="single-fields">
           <div class="fr2">
-            <div><span class="f-label req">单位名称</span><input id="f-company" list="company-list" placeholder="如 字节跳动"><div id="err-company" class="field-err hidden"></div></div>
-            <div><span class="f-label">集团名称</span><input id="f-group-single" list="group-list" placeholder="选填，填了自动归并"><div id="group-hint-single" class="input-hint hidden"></div></div>
+            <div><span class="f-label req">单位名称</span><input id="f-company" list="company-list" placeholder="字节跳动"><div id="err-company" class="field-err hidden"></div></div>
+            <div><span class="f-label">集团名称</span><input id="f-group-single" list="group-list" placeholder="选填"><div id="group-hint-single" class="input-hint hidden"></div></div>
           </div>
           <div class="form-row col">
             <div class="sec-head">
@@ -233,63 +228,58 @@
               <button type="button" id="f-pos-smart" class="pos-link" aria-expanded="false" aria-controls="smart-box">智能识别</button>
             </div>
             <div id="single-positions" class="p-list"></div>
-            <button type="button" id="p-add-single" class="p-add">＋ 添加岗位</button>
+            <button type="button" id="p-add-single" class="p-add">添加岗位</button>
             <div id="batch-box" class="batch-box hidden">
-              <textarea id="f-position-multi" rows="3" placeholder="每行一个岗位，例如：&#10;AI 应用开发岗&#10;软件开发岗"></textarea>
-              <div class="batch-foot">点别处或右上角「收起」即并入上方列表，重复的会自动跳过</div>
+              <textarea id="f-position-multi" rows="3" placeholder="每行一个岗位"></textarea>
             </div>
             <div id="smart-box" class="batch-box hidden">
-              <textarea id="f-smart-text" rows="4" placeholder="整段粘贴招聘信息即可，不用管格式。例如：&#10;招聘机构：江西省分行&#10;工作地点：江西省南昌市&#10;岗位职责：主要从事人工智能、数据挖掘分析相关工作"></textarea>
+              <textarea id="f-smart-text" rows="4" placeholder="粘贴招聘信息"></textarea>
               <div class="smart-actions">
                 <button type="button" id="smart-run" class="btn-mini">识别</button>
                 <button type="button" id="smart-cancel" class="btn-mini ghost">取消</button>
               </div>
               <div id="smart-preview" class="hidden"></div>
             </div>
-            <div class="p-hint">同一单位可投多个岗位，每个岗位会生成一条独立记录；Base 地、岗位描述与阶段按岗位各自填写，互不影响</div>
             <div id="err-positions" class="field-err hidden"></div>
           </div>
         </div>
-        <!-- 集团投递模式：先填集团名称，再逐个列出该集团下的单位，每个单位下可挂多个岗位 -->
+        <!-- 集团投递模式 -->
         <div id="group-fields" class="hidden">
-          <div class="form-row col"><span class="f-label req">集团名称</span><input id="f-group" list="group-list" placeholder="如 中信银行（同集团分行会自动合并）"><div id="group-hint" class="input-hint hidden"></div><div id="err-group" class="field-err hidden"></div></div>
-          <div class="form-row col"><span class="f-label req">该集团下的单位</span>
+          <div class="form-row col"><span class="f-label req">集团名称</span><input id="f-group" list="group-list" placeholder="中信银行"><div id="group-hint" class="input-hint hidden"></div><div id="err-group" class="field-err hidden"></div></div>
+          <div class="form-row col"><span class="f-label req">单位</span>
             <div id="g-rows"></div>
-            <button type="button" id="g-add" class="g-add">＋ 再加一个单位</button>
-            <div id="g-count" class="count-badge"></div>
-            <div class="p-hint">每个单位可投多个岗位，各生成一条记录；Base 地与岗位描述按岗位单独填（留空沿用单位默认值），投递链接全单共用</div>
+            <div class="g-foot">
+              <button type="button" id="g-add" class="g-add">添加单位</button>
+              <div id="g-count" class="count-badge"></div>
+            </div>
             <div id="err-units" class="field-err hidden"></div>
           </div>
         </div>
-        <div class="form-row" id="row-link"><span class="f-label">投递链接</span><input id="f-link" placeholder="选填"></div>
-        <!-- 当前阶段：点岗位卡左侧的小圆圈选中岗位后，点阶段 chip 只更新到选中的岗位（不选=全部）。
-             单个单位 / 集团投递两种模式共用；集团模式下作用于全部单位卡里的岗位 -->
+        <div class="form-row col" id="row-link"><span class="f-label">投递链接</span><input id="f-link" placeholder="https://..."></div>
+        <!-- 当前阶段 -->
         <div class="form-row col" id="row-stage">
           <div class="sec-head">
             <span class="f-label">当前阶段</span>
-            <button type="button" id="scope-indicator" class="scope-indicator hidden" title="点此恢复应用到全部岗位">全部岗位</button>
+            <button type="button" id="scope-indicator" class="scope-indicator hidden" title="点击恢复全部岗位">全部岗位</button>
           </div>
           <div id="edit-stages" class="chips"></div>
-          <div class="p-hint" id="stage-hint">点选阶段即记为今天；多个岗位想填不同阶段，先点岗位左侧的圆圈选中，再选阶段</div>
         </div>
-        <!-- 各阶段日期：默认折叠，标题显示已填项数（集团模式下隐藏，投递日在单位卡里填） -->
+        <!-- 各阶段日期 -->
         <div class="form-row col" id="row-dates">
           <button type="button" class="fold-head" id="dates-toggle" aria-expanded="false">
             <span class="f-label">各阶段日期</span>
-            <span class="fold-meta" id="dates-meta">未填写</span>
+            <span class="fold-meta" id="dates-meta">未填</span>
             <span class="fold-arrow" id="dates-arrow">▾</span>
           </button>
           <div id="edit-dates" class="fold-body hidden"></div>
         </div>
-        <!-- 两处「集团名称」输入共用同一份候选（已有集团名） -->
         <datalist id="group-list"></datalist>
-        <!-- 单位 / 二级单位 / 岗位 / Base 的候选都来自已有记录，避免同名打错导致单位被拆成两张卡 -->
         <datalist id="company-list"></datalist>
         <datalist id="position-list"></datalist>
         <datalist id="base-list"></datalist>
       </div>
-      <button id="btn-discard-draft" class="btn ghost block hidden">放弃草稿，重新开始</button>
-      <button id="btn-delete" class="btn danger block hidden">删除这条记录</button>
+      <button id="btn-discard-draft" class="btn ghost block hidden">放弃草稿</button>
+      <button id="btn-delete" class="btn danger block hidden">删除记录</button>
     </div>
   </section>
 </div>
@@ -299,7 +289,7 @@
   <button type="button" id="toast-act" class="toast-act hidden"></button>
 </div>
 
-<!-- 启动兜底：SDK / 主脚本加载不出来时，这里给出可重试的提示，而不是留一片白屏 -->
+<!-- 启动兜底 -->
 <div id="view-boot" class="auth-wrap">
   <div class="auth-card">
     <button type="button" class="theme-toggle" aria-label="切换深色 / 浅色模式">
@@ -307,12 +297,11 @@
       <svg class="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.3A8.5 8.5 0 1 1 10.7 3.4a6.9 6.9 0 0 0 9.9 9.9z"/></svg>
     </button>
     <div class="logo">多投</div>
-    <div id="boot-msg" class="sub">正在加载…</div>
-    <button id="btn-retry" class="btn primary block hidden">重新加载</button>
-    <div class="tip">加载不出来通常是网络问题（CDN 被墙 / 代理拦截 / 断网）。确认网络后点「重新加载」。</div>
+    <div id="boot-msg" class="sub">加载中…</div>
+    <button id="btn-retry" class="btn primary block hidden">重试</button>
   </div>
 </div>
-<noscript><div class="auth-wrap"><div class="auth-card"><div class="logo">多投</div><div class="sub">当前浏览器禁用了 JavaScript，无法使用。</div></div></div></noscript>
+<noscript><div class="auth-wrap"><div class="auth-card"><div class="logo">多投</div><div class="sub">请启用 JavaScript</div></div></div></noscript>
 
 <script src="config.js"></script>
 <script>

@@ -7,8 +7,9 @@ const STAGES = ['投递', '测评', '笔试', '一面', '二面', '三面', 'Off
 const TERMINAL = ['拒绝', '放弃'];
 const ALL_STAGES = [...STAGES, ...TERMINAL];
 const COLORS = {
-  '投递': '#2B6CFF', '测评': '#7B61FF', '笔试': '#9B51E0', '一面': '#F5A623', '二面': '#F2792F',
-  '三面': '#E8590C', 'Offer': '#22A65B', '拒绝': '#EB5757', '放弃': '#9AA0A6',
+  '投递': 'var(--c-apply)', '测评': 'var(--c-eval)', '笔试': 'var(--c-exam)',
+  '一面': 'var(--c-int1)', '二面': 'var(--c-int2)', '三面': 'var(--c-int3)',
+  'Offer': 'var(--c-offer)', '拒绝': 'var(--c-reject)', '放弃': 'var(--c-drop)',
 };
 
 // ---------- 单位 / 岗位三层结构 ----------
@@ -768,8 +769,7 @@ async function probeSupabase() {
     clearTimeout(timer);
     el.classList.add('hidden');
   } catch (e) {
-    el.textContent = '当前网络连不上云服务器（手机移动网络直连 supabase.co 常被拦截）。'
-      + '可切换 WiFi、改用流量重试，或参见 README「手机端访问」部署反代后修改 config.js。';
+    el.textContent = '无法连接服务器，请检查网络或代理';
     el.classList.remove('hidden');
   }
 }
@@ -920,7 +920,7 @@ function pipelineHTML(rec) {
   const currentStage = rec.stage || '投递';
   const isTerminal = TERMINAL.includes(currentStage);
   const curIdx = STAGES.indexOf(currentStage);
-  const color = COLORS[currentStage] || '#2B6CFF';
+  const color = COLORS[currentStage] || '#1D4ED8';
 
   // 连线进度百分比（两端节点中心对齐）
   let fillPercent = 0;
@@ -931,14 +931,14 @@ function pipelineHTML(rec) {
   const stepsHTML = STAGES.map((s, i) => {
     const isPast = curIdx >= 0 && i < curIdx;
     const isCurrent = s === currentStage;
-    const sColor = COLORS[s] || '#2B6CFF';
+    const sColor = COLORS[s] || '#1D4ED8';
 
     let cls = 'pl-step';
     if (isPast) cls += ' done';
     if (isCurrent) cls += ' current';
 
     const dotStyle = isCurrent
-      ? `background:${sColor}; border-color:${sColor}; box-shadow:0 0 0 3px ${sColor}33;`
+      ? `background:${sColor}; border-color:${sColor}; box-shadow:0 0 0 3px color-mix(in srgb, ${sColor} 22%, transparent);`
       : (isPast ? `background:${sColor}; border-color:${sColor};` : '');
     const textStyle = isCurrent ? `color:${sColor}; font-weight:700;` : '';
 
@@ -954,29 +954,26 @@ function pipelineHTML(rec) {
       <div class="pl-fill" style="width:calc((100% - 100% / 7) * ${curIdx >= 0 ? curIdx / (STAGES.length - 1) : 0}); background:${color};"></div>
       ${stepsHTML}
     </div>
-    ${isTerminal ? `<div class="pl-term-tip" style="color:${color}">当前终态 · ${currentStage}</div>` : ''}
+    ${isTerminal ? `<div class="pl-term-tip" style="color:${color}">${currentStage}</div>` : ''}
   </div>`;
 }
 // ---------- 投递卡片 ----------
 function recCardHTML(rec) {
-  const color = COLORS[rec.stage] || '#9AA0A6';
+  const color = COLORS[rec.stage] || '#64748B';
   const normBase = normalizeLocation(rec.base);
-  const groupTag = rec.group_name ? ('📁 ' + rec.group_name) : '';
-  const bits = [groupTag, rec.position, rec.sub_unit, normBase].filter(Boolean).map(esc).join(' · ');
+  const bits = [rec.group_name, rec.position, rec.sub_unit, normBase].filter(Boolean).map(esc).join(' · ');
   const stageDate = rec.stage_dates && rec.stage_dates[rec.stage];
-  const stageDateText = stageDate ? ` (${stageDate})` : '';
+  const metaBits = [stageDate ? esc(stageDate) : '', relTime(rec.update_time) ? esc(relTime(rec.update_time)) : ''].filter(Boolean).join(' · ');
 
   return `<div class="rec" data-id="${rec.id}" role="button" tabindex="0">
     <div class="rec-top">
       <div class="rec-title">${esc(rec.company)}</div>
-      <span class="pill" style="background:${color}">${esc(rec.stage)}</span>
+      <span class="pill" style="--pill-c:${color}">${esc(rec.stage)}</span>
     </div>
     ${bits ? `<div class="rec-sub">${bits}</div>` : ''}
     ${pipelineHTML(rec)}
     <div class="rec-foot">
-      <span class="rec-meta">当前：<strong style="color:${color}">${esc(rec.stage)}</strong>${stageDateText} · 更新于 ${relTime(rec.update_time)}</span>
-      ${rec.link ? '<span class="rec-badge">🔗 链接</span>' : ''}
-      ${rec.remark ? '<span class="rec-badge">📝 岗位描述</span>' : ''}
+      <span class="rec-meta">${metaBits}</span>
       ${hitBadgeHTML(rec)}
     </div>
   </div>`;
@@ -1085,12 +1082,12 @@ function listEmptyHTML(kind) {
     </div>`;
   }
   return kind === 'search'
-    ? `<div class="empty">没有匹配的记录</div>`
-    : `<div class="empty"><div class="big">还没有记录</div>点右下角 + 添加你的第一份投递</div>`;
+    ? `<div class="empty">无匹配记录</div>`
+    : `<div class="empty"><div class="big">暂无记录</div></div>`;
 }
 
 // ---------- 首页 ----------
-// 草稿提示条：feed 顶部显示「有未保存的投递草稿」，带单位 / 岗位数，供继续填写或丢弃
+// 草稿提示条：feed 顶部显示未保存草稿
 function renderDraftBanner() {
   const banner = $('#draft-banner');
   if (!banner) return;
@@ -1100,8 +1097,8 @@ function renderDraftBanner() {
     const bits = [];
     if (d.mode === 'group' && d.groupName) bits.push(d.groupName);
     else if (d.mode === 'single' && d.company) bits.push(d.company);
-    if (sum.pos) bits.push(`${sum.pos} 个岗位`);
-    $('#draft-banner-text').textContent = '有未保存的投递草稿' + (bits.length ? `（${bits.join(' · ')}）` : '');
+    if (sum.pos) bits.push(`${sum.pos} 岗`);
+    $('#draft-banner-text').textContent = '未保存草稿' + (bits.length ? ` · ${bits.join(' · ')}` : '');
     banner.classList.remove('hidden');
   } else {
     banner.classList.add('hidden');
@@ -1151,7 +1148,7 @@ function dayLabel(dateStr) {
 function scheduleRowHTML(it) {
   const r = it.rec;
   const unit = unitLabel([r]) || r.company || '未命名单位';
-  const color = COLORS[it.stage] || '#9AA0A6';
+  const color = COLORS[it.stage] || '#64748B';
   const timeHTML = it.time
     ? `<div class="sch-time">${esc(it.time)}</div>`
     : '<div class="sch-time is-tbd">全天</div>';
@@ -1159,9 +1156,8 @@ function scheduleRowHTML(it) {
     ${timeHTML}
     <div class="sch-main">
       <div class="sch-line1">${esc(unit)}${r.position ? ' · ' + esc(r.position) : ''}</div>
-      <div class="sch-line2">${esc(it.date)} ${esc(dayLabel(it.date))}</div>
     </div>
-    <span class="sch-stage" style="background:${color}">${esc(it.stage)}</span>
+    <span class="sch-stage" style="--pill-c:${color}">${esc(it.stage)}</span>
   </div>`;
 }
 // 首页日程块：按日期分组，同一天内「待定时间在前、已定时间按点排」；没有安排就整块不显示（不占空间）
@@ -1186,9 +1182,7 @@ function renderSchedule() {
       ${list.map(scheduleRowHTML).join('')}
     </div>`).join('');
   $('#schedule-list').innerHTML = html;
-  const tbd = items.filter(it => !it.time).length;
-  $('#sch-meta').textContent = `未来 ${SCHEDULE_DAYS} 天 · ${items.length} 场`
-    + (tbd ? `（${tbd} 场时间待定）` : '');
+  $('#sch-meta').textContent = `${SCHEDULE_DAYS} 天内 · ${items.length} 场`;
   box.classList.remove('hidden');
   // 收起状态在重渲染后要保住（否则每次改完数据又自己展开）
   const collapsed = schCollapsed;
@@ -1208,10 +1202,10 @@ function renderFeed() {
   const int1 = records.filter(r => r.stage === '一面').length;
   const int2 = records.filter(r => r.stage === '二面').length;
   const offers = records.filter(r => r.stage === 'Offer').length;
-  $('#stat-sent').textContent = err ? '—' : sent;
-  $('#stat-int1').textContent = err ? '—' : int1;
-  $('#stat-int2').textContent = err ? '—' : int2;
-  $('#stat-offer').textContent = err ? '—' : offers;
+  $('#stat-sent').textContent = err ? '-' : sent;
+  $('#stat-int1').textContent = err ? '-' : int1;
+  $('#stat-int2').textContent = err ? '-' : int2;
+  $('#stat-offer').textContent = err ? '-' : offers;
   $$('#feed-filters .chip').forEach(c => c.classList.toggle('on', c.dataset.filter === feedFilter));
 
   const items = bucketize(feedFiltered());
@@ -1225,32 +1219,40 @@ function bucketCardHTML(item) {
   if (item.type === 'single') return recCardHTML(item.recs[0]);
   const recs = item.recs;
   const gp = groupProgress(recs) || { stage: '投递', date: '' };
-  const color = COLORS[gp.stage] || '#2B6CFF';
-  const dateTxt = gp.date ? ` · 最近 ${esc(gp.date)}` : '';
+  const color = COLORS[gp.stage] || '#1D4ED8';
+  const dateTxt = gp.date ? ` · ${esc(gp.date)}` : '';
   if (item.type === 'group') {
     const unitN = new Set(recs.map(unitKey)).size;
     const names = recs.map(r => String(r.sub_unit || '').trim() || r.company);
+    const uniq = [...new Set(names.filter(Boolean))];
+    const preview = uniq.length ? uniq.slice(0, 4).join(' · ') + (uniq.length > 4 ? ` +${uniq.length - 4}` : '') : '';
     return `<div class="rec group" data-group="${esc(item.label)}" role="button" tabindex="0">
       <div class="rec-top">
         <div class="rec-title">${esc(item.label)}</div>
-        <span class="g-badge">${unitN} 个单位 · ${recs.length} 个岗位</span>
+        <span class="g-badge">${unitN} 单位 · ${recs.length} 岗</span>
       </div>
-      <div class="g-agg">最新进展：<strong style="color:${color}">${esc(gp.stage)}</strong>${dateTxt}</div>
-      ${bucketChips(names, 4)}
-      ${bucketHitHTML(recs)}
-      <div class="rec-foot"><span class="rec-meta">点按查看各单位与岗位</span><span class="rec-badge">›</span></div>
+      ${preview ? `<div class="rec-sub">${esc(preview)}</div>` : ''}
+      <div class="rec-foot">
+        <span class="rec-meta"><strong style="color:${color}">${esc(gp.stage)}</strong>${dateTxt}</span>
+        ${bucketHitHTML(recs)}
+        <span class="rec-arrow" aria-hidden="true">›</span>
+      </div>
     </div>`;
   }
   const posNames = recs.map(r => String(r.position || '').trim());
+  const uniqPos = [...new Set(posNames.filter(Boolean))];
+  const posPreview = uniqPos.length ? uniqPos.slice(0, 4).join(' · ') + (uniqPos.length > 4 ? ` +${uniqPos.length - 4}` : '') : '';
   return `<div class="rec group" data-unit="${unitKeyAttr(item.key)}" role="button" tabindex="0">
     <div class="rec-top">
       <div class="rec-title">${esc(item.label)}</div>
-      <span class="g-badge">${recs.length} 个岗位</span>
+      <span class="g-badge">${recs.length} 岗</span>
     </div>
-    <div class="g-agg">最新进展：<strong style="color:${color}">${esc(gp.stage)}</strong>${dateTxt}</div>
-    ${bucketChips(posNames, 4)}
-    ${bucketHitHTML(recs)}
-    <div class="rec-foot"><span class="rec-meta">点按查看该单位下的岗位</span><span class="rec-badge">›</span></div>
+    ${posPreview ? `<div class="rec-sub">${esc(posPreview)}</div>` : ''}
+    <div class="rec-foot">
+      <span class="rec-meta"><strong style="color:${color}">${esc(gp.stage)}</strong>${dateTxt}</span>
+      ${bucketHitHTML(recs)}
+      <span class="rec-arrow" aria-hidden="true">›</span>
+    </div>
   </div>`;
 }
 // 列表底部的「加载更多」：还有未展示项时才出现
@@ -1258,7 +1260,7 @@ function setMoreBtn(sel, shownN, totalN) {
   const el = $(sel); if (!el) return;
   if (totalN > shownN) {
     el.classList.remove('hidden');
-    el.textContent = `加载更多（已显示 ${shownN} / ${totalN}）`;
+    el.textContent = `加载更多（${shownN}/${totalN}）`;
   } else {
     el.classList.add('hidden');
   }
@@ -1338,9 +1340,7 @@ function renderSearch() {
   $('#search-sort').value = searchState.sort;
   const list = filteredRecords();
   const unitN = new Set(list.map(unitKey)).size;
-  $('#search-count').textContent = searchState.kw.trim()
-    ? `「${searchState.kw.trim()}」命中 ${list.length} 条 · ${unitN} 个单位`
-    : `共 ${list.length} 条记录 · ${unitN} 个单位`;
+  $('#search-count').textContent = `${list.length} 条 · ${unitN} 单位`;
   const hasFilter = !!(searchState.kw || searchState.stage !== '全部');
   $('#search-clear').classList.toggle('hidden', !hasFilter);
   $('#search-kw-clear').classList.toggle('hidden', !searchState.kw);
@@ -1350,7 +1350,7 @@ function renderSearch() {
   const shown = items.slice(0, searchShown);
   $('#search-list').innerHTML = shown.length
     ? shown.map(bucketCardHTML).join('')
-    : `<div class="empty">没有匹配的记录</div>`;
+    : `<div class="empty">无匹配记录</div>`;
   setMoreBtn('#search-more', shown.length, items.length);
 }
 
@@ -1535,7 +1535,7 @@ function renderEdit() {
   setBatchMode(false);
   $('#f-link').value = rec ? (rec.link || '') : '';
   $('#edit-stages').innerHTML = ALL_STAGES.map(s =>
-    `<span class="chip ${draftStage === s ? 'on' : ''}" data-stage="${s}" style="${draftStage === s ? 'background:' + COLORS[s] + ';color:#fff' : ''}" role="button" tabindex="0">${s}</span>`).join('');
+    `<span class="chip ${draftStage === s ? 'on' : ''}" data-stage="${s}" style="${draftStage === s ? 'background:' + COLORS[s] : ''}" role="button" tabindex="0">${s}</span>`).join('');
   renderDateRows();
   // 每次进入编辑页都把行内错误与日期折叠区复位
   clearAllErrors();
@@ -1561,7 +1561,7 @@ function renderEditFromDraft() {
   setBatchMode(false);
   $('#f-link').value = draftScratch.link || '';
   $('#edit-stages').innerHTML = ALL_STAGES.map(s =>
-    `<span class="chip ${draftStage === s ? 'on' : ''}" data-stage="${s}" style="${draftStage === s ? 'background:' + COLORS[s] + ';color:#fff' : ''}" role="button" tabindex="0">${s}</span>`).join('');
+    `<span class="chip ${draftStage === s ? 'on' : ''}" data-stage="${s}" style="${draftStage === s ? 'background:' + COLORS[s] : ''}" role="button" tabindex="0">${s}</span>`).join('');
   renderDateRows();
   clearAllErrors();
   $('#dates-toggle').setAttribute('aria-expanded', 'false');
@@ -1578,9 +1578,6 @@ function setModeUI(mode) {
   document.querySelectorAll('#f-mode .seg-btn').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
   $('#form-card').classList.toggle('mode-single', !isGroup);
   $('#form-card').classList.toggle('mode-group', isGroup);
-  $('#mode-note').textContent = isGroup
-    ? '一个集团，含多个单位；每个单位可填多个岗位，各自独立投递'
-    : '一个单位，可填多个岗位；每个岗位生成一条记录';
   $('#single-fields').classList.toggle('hidden', isGroup);
   $('#group-fields').classList.toggle('hidden', !isGroup);
   // Base 地 / 备注已下放到岗位行：单模式没有整单字段，集团模式由单位卡默认值兜底
@@ -1607,12 +1604,11 @@ function renderUnits() {
       </div>
       <div class="u-body">
         <div class="u-sec">
-          <div class="u-sec-title">投递信息</div>
-          <label class="fld">
-            <span class="fld-label">具体单位 / 分行</span>
-            <input class="gr-sub" data-uk="${u.key}" data-gf="sub" placeholder="如 中信银行北京分行" value="${esc(u.sub || '')}">
-          </label>
           <div class="u-line">
+            <label class="fld">
+              <span class="fld-label">具体单位 / 分行</span>
+              <input class="gr-sub" data-uk="${u.key}" data-gf="sub" placeholder="北京分行" value="${esc(u.sub || '')}">
+            </label>
             <label class="fld date-fld">
               <span class="fld-label">投递日</span>
               <input class="gr-date" type="date" data-uk="${u.key}" data-gf="date" aria-label="投递日期" value="${esc(u.date || '')}">
@@ -1620,10 +1616,9 @@ function renderUnits() {
           </div>
         </div>
         <div class="u-sec">
-          <div class="u-sec-title">该单位下的岗位<span class="u-pos-n" data-posn="${u.key}">（${u.positions.length}）</span></div>
-          <div class="p-hint p-hint-sec">Base 地、岗位描述与阶段按岗位填写，每个岗位各自独立</div>
+          <div class="u-sec-title">岗位<span class="u-pos-n" data-posn="${u.key}">（${u.positions.length}）</span></div>
           <div class="u-positions p-list" data-posof="${u.key}"></div>
-          <button type="button" class="p-add" data-padd="${u.key}">＋ 添加岗位</button>
+          <button type="button" class="p-add" data-padd="${u.key}">添加岗位</button>
         </div>
       </div>
     </div>`).join('');
@@ -1645,16 +1640,16 @@ function renderPositions(unit, container) {
       <div class="p-top">
         ${selCircleHTML(p, i, showStage)}
         <input class="pi-name" data-uk="${unit.key}" data-pk="${p.key}" maxlength="40"
-               placeholder="如 AI 应用开发岗" aria-label="岗位名称 ${i + 1}" value="${esc(p.name || '')}">
+               placeholder="岗位名称" aria-label="岗位名称 ${i + 1}" value="${esc(p.name || '')}">
         <input class="pi-base" data-uk="${unit.key}" data-pk="${p.key}" data-pb="1" list="base-list" maxlength="30"
-               placeholder="Base 地，如 成都 / 石家庄、雄安新区" aria-label="岗位 ${i + 1} 的 Base 地" value="${esc(p.base || '')}">
+               placeholder="Base 地" aria-label="岗位 ${i + 1} 的 Base 地" value="${esc(p.base || '')}">
         <button type="button" class="pi-del" data-uk="${unit.key}" data-pdel="${p.key}"
                 ${unit.positions.length <= 1 ? 'hidden' : ''} aria-label="删除该岗位">×</button>
       </div>
-      ${showStage ? `<div class="p-stage-line"><span class="pi-stage" data-stage-pk="${p.key}" style="background:${COLORS[posStageOf(p)] || '#9AA0A6'}">${esc(posStageOf(p))}</span></div>` : ''}
+      ${showStage ? `<div class="p-stage-line"><span class="pi-stage" data-stage-pk="${p.key}" style="--pill-c:${COLORS[posStageOf(p)] || '#64748B'}">${esc(posStageOf(p))}</span></div>` : ''}
       <div class="p-line p-desc-line">
         <textarea class="pi-remark" data-uk="${unit.key}" data-pk="${p.key}" data-pr="1" rows="1"
-                  placeholder="岗位描述，如：做 AI 应用后端，Java + 微服务" aria-label="岗位 ${i + 1} 的岗位描述">${esc(p.remark || '')}</textarea>
+                  placeholder="备注 / JD" aria-label="岗位 ${i + 1} 的岗位描述">${esc(p.remark || '')}</textarea>
         ${imgAddBtnHTML(unit, p, i)}
       </div>
       ${imgStripHTML(unit, p, i)}
@@ -1663,7 +1658,7 @@ function renderPositions(unit, container) {
   if (addBtn) {
     const full = unit.positions.length >= MAX_POSITIONS;
     addBtn.disabled = full;
-    addBtn.textContent = full ? `最多 ${MAX_POSITIONS} 个岗位` : '＋ 添加岗位';
+    addBtn.textContent = full ? `已达上限 ${MAX_POSITIONS}` : '添加岗位';
   }
   if (draftMode !== 'single') {
     const nEl = $(`.u-pos-n[data-posn="${unit.key}"]`);
@@ -1878,7 +1873,7 @@ function updateUnitCount() {
   const el = $('#g-count');
   const addU = $('#g-add');
   if (el && draftMode === 'group') {
-    el.textContent = `共将创建 ${countRecords()} 条投递记录`;
+    el.textContent = `将创建 ${countRecords()} 条`;
     el.classList.remove('hidden');
   } else if (el) {
     el.classList.add('hidden');
@@ -1886,7 +1881,7 @@ function updateUnitCount() {
   if (addU) {
     const full = draftUnits.length >= MAX_UNITS;
     addU.disabled = full;
-    addU.textContent = full ? `最多 ${MAX_UNITS} 个单位` : '＋ 再加一个单位';
+    addU.textContent = full ? `已达上限 ${MAX_UNITS}` : '添加单位';
   }
 }
 
@@ -1902,7 +1897,7 @@ function hintFor(input, hint, active) {
   const match = groupNameOptions().find(g => g === v);
   if (match) {
     const n = records.filter(r => (r.group_name || '').trim() === v).length;
-    hint.textContent = `将归入已有集团「${v}」（已有 ${n} 个投递，会自动合并）`;
+    hint.textContent = `归入「${v}」（已有 ${n} 条）`;
     hint.classList.remove('hidden');
   } else {
     hint.classList.add('hidden');
@@ -1928,7 +1923,7 @@ function renderDateRows() {
   // 折叠标题上显示已填项数，不用展开就能看到有没有填
   const n = ALL_STAGES.filter(s => String(draftDates[s] || '').trim()).length;
   const meta = $('#dates-meta');
-  if (meta) meta.textContent = n ? `已填 ${n} 项` : '未填写';
+  if (meta) meta.textContent = n ? `${n} 项` : '未填';
 }
 
 // ---------- 岗位级阶段：应用范围 + 批量写入 ----------
@@ -1985,7 +1980,7 @@ function refreshPosStageBadges() {
     if (!el) continue;
     const s = posStageOf(p);
     el.textContent = s;
-    el.style.background = COLORS[s] || '#9AA0A6';
+    el.style.setProperty('--pill-c', COLORS[s] || '#64748B');
   }
 }
 // 岗位卡左侧的选中圈：多岗位时替代序号圆，是阶段应用范围的选择入口。
@@ -2031,11 +2026,6 @@ function updateScopeIndicator() {
   const all = allStagePositions();
   const multi = all.length > 1;
   el.classList.toggle('hidden', !multi);
-  // 提示文案跟随岗位数：多岗位才讲「圆圈选中」，单岗位直接说阶段应用到它，避免单岗位时出现无从下手的指引
-  const hint = $('#stage-hint');
-  if (hint) hint.textContent = multi
-    ? '点选阶段即记为今天；多个岗位想填不同阶段，先点岗位左侧的圆圈选中，再选阶段'
-    : '点选阶段即记为今天，直接应用到当前岗位';
   if (!multi) { stageScope = null; return; }
   // 指示文案：显式全选 / 未进入选择（null）都算「全部岗位」；空集 = 未选；其余 = 已选 N 个
   const n = stageScopeTargets().length;
@@ -2564,8 +2554,7 @@ function renderSmartPreview(res) {
     + '</div>'
     + smartExtraHtml(res)
     + '<label class="sp-check"><input type="checkbox" id="sp-merge" checked>'
-    + '任职要求与附加信息一并写入岗位描述</label>'
-    + '<div class="batch-foot">认不出的字段一律留空，不会乱猜；上面可直接改，确认后才填入表单</div>'
+    + '合并任职要求与附加信息</label>'
     + '<div class="smart-actions"><button type="button" id="sp-apply" class="btn-mini">填入表单</button>'
     + '<button type="button" id="sp-cancel" class="btn-mini ghost">取消</button></div>';
   const cb = $('#sp-merge');
@@ -2902,30 +2891,27 @@ function closeSheet() {
 // + 「当前阶段（日期）· 更新于」，和列表单卡的 rec-foot 同一套信息
 // unitTag：只有 1 个岗位时把单位名并进卡片，省掉一层「单位标题 + 卡片」的重复结构
 // 多岗位行的轮换识别色：与阶段色（COLORS）区分开，色相拉满、饱和度适中，亮暗主题都够对比
-const POS_ACCENTS = ['#2B6CFF', '#0FA97E', '#F59A23', '#8B5CF6', '#E85D75', '#0EA5E9'];
+const POS_ACCENTS = ['#1D4ED8', '#0F766E', '#B45309', '#6D28D9', '#BE123C', '#0369A1'];
 function posRowHTML(r, showGroup, unitTag, idx, total) {
-  const rc = COLORS[r.stage] || '#9AA0A6';
+  const rc = COLORS[r.stage] || '#64748B';
   const latest = r.stage_dates && r.stage_dates[r.stage];
   const normBase = normalizeLocation(r.base);
   const city = shortCity(normBase);
-  // 单位名里已经带了 Base 所在城市（如「深圳分公司」+「广东省深圳市」）就不再重复显示
   const showBase = !(unitTag && city && unitTag.includes(city));
-  const detail = [showBase ? normBase : '', showGroup ? r.group_name : null].filter(Boolean).map(esc).join(' · ');
-  const stageDateText = latest ? `（${esc(latest)}）` : '';
-  // 多个岗位时给序号圆 + 每行一个轮换识别色（色条 + 同色序号圆），
-  // 同 Base 同阶段的两行也能一眼分开；单岗位不加，免得孤零零一个「1」。
+  const detail = [unitTag || '', showBase ? normBase : '', showGroup ? r.group_name : null].filter(Boolean).map(esc).join(' · ');
+  const footBits = [latest ? esc(latest) : '', relTime(r.update_time) ? esc(relTime(r.update_time)) : ''].filter(Boolean).join(' · ');
   const isMulti = idx && total > 1;
   const accent = isMulti ? POS_ACCENTS[(idx - 1) % POS_ACCENTS.length] : '';
   const idxHTML = isMulti ? `<span class="g-child-idx" style="background:${accent}">${idx}</span>` : '';
   return `<div class="g-child-row" data-child="${r.id}" role="button" tabindex="0"${accent ? ` style="--pos-accent:${accent}"` : ''}>
     <div class="g-child-main">
-      <div class="g-child-name">${idxHTML}<span class="g-child-name-txt">${esc(r.position || '未填岗位')}</span>${r.link ? ' <span class="rec-badge">🔗</span>' : ''}</div>
-      ${(unitTag || detail) ? `<div class="g-child-sub">${unitTag ? `<span class="g-child-tag">${esc(unitTag)}</span>` : ''}${detail}</div>` : ''}
+      <div class="g-child-name">${idxHTML}<span class="g-child-name-txt">${esc(r.position || '未填岗位')}</span></div>
+      ${detail ? `<div class="g-child-sub">${detail}</div>` : ''}
       ${pipelineMiniHTML(r)}
-      <div class="g-child-foot">当前：<strong style="color:${rc}">${esc(r.stage)}</strong>${stageDateText} · 更新于 ${relTime(r.update_time) || '—'}</div>
+      ${footBits ? `<div class="g-child-foot">${footBits}</div>` : ''}
     </div>
     <div class="g-child-right">
-      <span class="pill" style="background:${rc}">${esc(r.stage)}</span>
+      <span class="pill" style="--pill-c:${rc}">${esc(r.stage)}</span>
     </div>
   </div>`;
 }
@@ -2947,16 +2933,16 @@ function pipelineMiniHTML(rec) {
       .sort((a, b) => STAGES.indexOf(b) - STAGES.indexOf(a));
     curIdx = reached.length ? STAGES.indexOf(reached[0]) : -1;
   }
-  const termColor = COLORS[curStage] || '#9AA0A6';
-  const color = isTerm ? termColor : (COLORS[curStage] || '#2B6CFF');
+  const termColor = COLORS[curStage] || '#64748B';
+  const color = isTerm ? termColor : (COLORS[curStage] || '#1D4ED8');
   const dots = STAGES.map((s, i) => {
     const isCurrent = !isTerm && s === curStage;
     const isStop = isTerm && i === curIdx;          // 终止在这一步
     const isPast = curIdx >= 0 && i < curIdx;
-    const sColor = COLORS[s] || '#2B6CFF';
+    const sColor = COLORS[s] || '#1D4ED8';
     let style = '';
-    if (isStop) style = `background:${termColor};border-color:${termColor};box-shadow:0 0 0 2px ${termColor}33;`;
-    else if (isCurrent) style = `background:${sColor};border-color:${sColor};box-shadow:0 0 0 2px ${sColor}33;`;
+    if (isStop) style = `background:${termColor};border-color:${termColor};box-shadow:0 0 0 2px color-mix(in srgb, ${termColor} 25%, transparent);`;
+    else if (isCurrent) style = `background:${sColor};border-color:${sColor};box-shadow:0 0 0 2px color-mix(in srgb, ${sColor} 25%, transparent);`;
     else if (isPast) style = `background:${sColor};border-color:${sColor};`;
     return `<span class="pm-dot${isCurrent ? ' cur' : ''}${isStop ? ' stop' : ''}" style="${style}"></span>`;
   }).join('');
@@ -2970,7 +2956,7 @@ function pipelineMiniHTML(rec) {
 function openGroupSheet(groupName) {
   const recs = records.filter(r => (r.group_name || '').trim() === groupName);
   const gp = groupProgress(recs) || { stage: '投递', date: '' };
-  const color = COLORS[gp.stage] || '#2B6CFF';
+  const color = COLORS[gp.stage] || '#1D4ED8';
   const byUnit = new Map();
   for (const r of recs) {
     const k = unitKey(r);
@@ -2982,7 +2968,7 @@ function openGroupSheet(groupName) {
     const label = unitLabel(urs);
     // 一个单位下只有 1 个岗位时不再单独起标题（标题 + 卡片两层是重复结构），单位名并进卡片
     if (urs.length > 1) {
-      inner += `<div class="u-group-head">${esc(label)}<span class="u-group-n">${urs.length} 个岗位</span></div>`
+      inner += `<div class="u-group-head">${esc(label)}<span class="u-group-n">${urs.length} 岗</span></div>`
         + urs.map((r, i) => posRowHTML(r, false, '', i + 1, urs.length)).join('');
     } else {
       inner += posRowHTML(urs[0], false, label);
@@ -2991,16 +2977,16 @@ function openGroupSheet(groupName) {
   $('#sheet-body').innerHTML = `
     <div class="sheet-top">
       <div class="sheet-company">${esc(groupName)}</div>
-      <span class="pill" style="background:${color}">${esc(gp.stage)}</span>
+      <span class="pill" style="--pill-c:${color}">${esc(gp.stage)}</span>
     </div>
-    <div class="sheet-sub">${byUnit.size} 个单位 · ${recs.length} 个岗位 · 点任意岗位查看 / 编辑详情</div>
+    <div class="sheet-sub">${byUnit.size} 单位 · ${recs.length} 岗</div>
     <div class="g-list">${inner}</div>
     <div class="sheet-actions">
-      <button class="btn primary block" data-addunder="${esc(groupName)}">＋ 在此集团下新增投递</button>
+      <button class="btn primary block" data-addunder="${esc(groupName)}">新增投递</button>
     </div>`;
   sheetId = null;
   $('#sheet').classList.remove('hidden');
-  overlayOpen('sheet');   // 进入历史栈，返回键可关掉弹层而不是退出应用
+  overlayOpen('sheet');
 }
 // 单位弹层：列出同一个单位（company + sub_unit）下的所有岗位
 function openUnitSheet(key) {
@@ -3008,13 +2994,13 @@ function openUnitSheet(key) {
     .sort((a, b) => new Date(b.update_time || 0) - new Date(a.update_time || 0));
   if (!recs.length) return;
   const gp = groupProgress(recs) || { stage: '投递', date: '' };
-  const color = COLORS[gp.stage] || '#2B6CFF';
+  const color = COLORS[gp.stage] || '#1D4ED8';
   $('#sheet-body').innerHTML = `
     <div class="sheet-top">
       <div class="sheet-company">${esc(unitLabel(recs))}</div>
-      <span class="pill" style="background:${color}">${esc(gp.stage)}</span>
+      <span class="pill" style="--pill-c:${color}">${esc(gp.stage)}</span>
     </div>
-    <div class="sheet-sub">${recs.length} 个岗位 · 点任意岗位查看 / 编辑详情</div>
+    <div class="sheet-sub">${recs.length} 岗</div>
     <div class="g-list">${recs.map((r, i) => posRowHTML(r, true, '', i + 1, recs.length)).join('')}</div>`;
   sheetId = null;
   $('#sheet').classList.remove('hidden');
@@ -3022,13 +3008,9 @@ function openUnitSheet(key) {
 }
 function renderSheet(id) {
   const rec = records.find(r => r.id === id); if (!rec) return;
-  const color = COLORS[rec.stage] || '#9AA0A6';
+  const color = COLORS[rec.stage] || '#64748B';
 
-  const tags = [];
-  if (rec.position) tags.push(`<span class="sheet-tag"><span class="sheet-tag-lbl">岗位:</span> ${esc(rec.position)}</span>`);
-  if (rec.sub_unit) tags.push(`<span class="sheet-tag"><span class="sheet-tag-lbl">部门:</span> ${esc(rec.sub_unit)}</span>`);
-  const normBase = normalizeLocation(rec.base);
-  if (normBase) tags.push(`<span class="sheet-tag"><span class="sheet-tag-lbl">Base:</span> ${esc(normBase)}</span>`);
+  const metaParts = [rec.position, rec.sub_unit, normalizeLocation(rec.base)].filter(Boolean).map(esc);
 
   let linkHTML = '';
   if (rec.link) {
@@ -3038,9 +3020,8 @@ function renderSheet(id) {
         <div class="sheet-field-label">投递链接</div>
         <div class="sheet-link-content">
           <a href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer" class="sheet-link-url" title="${esc(rec.link)}">
-            <svg class="sheet-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
             <span class="sheet-link-text">${esc(rec.link)}</span>
-            <span class="sheet-link-ext">访问 ↗</span>
+            <span class="sheet-link-ext">↗</span>
           </a>
           <button class="sheet-copy-btn" data-copylink="${esc(rec.link)}" type="button">复制</button>
         </div>
@@ -3055,12 +3036,11 @@ function renderSheet(id) {
         <div class="sheet-remark-text">${esc(rec.remark)}</div>
       </div>`;
   }
-  // 岗位图片：点开看大图（viewer 由 app.js 统一挂在 body 上）
   const imgs = imgsOf(rec);
   if (imgs.length) {
     remarkHTML += `
       <div class="sheet-field">
-        <div class="sheet-field-label">岗位附件（${imgs.length}）</div>
+        <div class="sheet-field-label">附件（${imgs.length}）</div>
         <div class="sheet-imgs">${imgs.map((im, k) => `<img class="sheet-img"
            data-path="${esc(im.path)}" alt="附件 ${k + 1}" loading="lazy">`).join('')}</div>
       </div>`;
@@ -3071,32 +3051,31 @@ function renderSheet(id) {
     const t = timesOf(rec)[s];
     return `<div class="sheet-date-row">
       <div class="sd-name"><span class="sd-dot" style="background:${COLORS[s]}"></span>${s}</div>
-      <input class="sheet-date-input" data-sds="${s}" placeholder="未记录 · 可填 今天 / 9月28日" value="${v ? esc(v) : ''}">
+      <input class="sheet-date-input" data-sds="${s}" placeholder="YYYY-MM-DD" value="${v ? esc(v) : ''}">
       ${v ? timeInputHTML(`data-sdt="${s}"`, t)
-        : '<button type="button" class="time-locked" data-sdt-need="' + s + '" title="先填日期，再填具体时间">时间</button>'}
+        : '<button type="button" class="time-locked" data-sdt-need="' + s + '" title="先填日期">时间</button>'}
       <button class="date-act" data-sdtoday="${s}">今日</button>
     </div>`;
   }).join('');
 
-  // 同一单位下的其他岗位：不用回列表找，直接从详情跳过去
   const siblings = records.filter(r => r.id !== rec.id && unitKey(r) === unitKey(rec));
   const sibHTML = siblings.length ? `
-    <div class="sheet-sec-title">该单位其他岗位（${siblings.length}）</div>
+    <div class="sheet-sec-title">同单位其他岗位（${siblings.length}）</div>
     <div class="g-list">${siblings.map((r, i) => posRowHTML(r, false, '', i + 1, siblings.length)).join('')}</div>` : '';
 
   $('#sheet-body').innerHTML = `
     <div class="sheet-top">
       <div class="sheet-company">${esc(rec.company)}</div>
-      <span class="pill" style="background:${color}">${esc(rec.stage)}</span>
+      <span class="pill" style="--pill-c:${color}">${esc(rec.stage)}</span>
     </div>
-    ${tags.length ? `<div class="sheet-tags">${tags.join('')}</div>` : ''}
+    ${metaParts.length ? `<div class="sheet-sub">${metaParts.join(' · ')}</div>` : ''}
     ${linkHTML}
     ${remarkHTML}
-    <div class="sheet-sec-title">阶段推进日期</div>
+    <div class="sheet-sec-title">阶段日期</div>
     <div class="sheet-dates">${dates}</div>
     ${sibHTML}
     <div class="sheet-actions">
-      <button class="btn ghost" data-edit="${rec.id}">编辑全部</button>
+      <button class="btn ghost" data-edit="${rec.id}">编辑</button>
       <button class="btn danger" data-del="${rec.id}">删除</button>
     </div>`;
   hydrateImages($('#sheet-body'));   // 附件走签名 URL：渲染完统一回填 src
@@ -3260,7 +3239,7 @@ function bindEvents() {
     const { data, error } = await sb.auth.signUp({ email: v.email, password: v.pass });
     if (error) { errEl.textContent = authErrorZh(error.message); return; }
     if (data.session) { closeSignupModal(); user = data.session.user; await enterApp(); }
-    else { errEl.classList.add('ok'); errEl.textContent = '注册成功！请先查收确认邮件，点邮件里的链接激活账号后再登录'; }
+    else { errEl.classList.add('ok'); errEl.textContent = '已发送验证邮件，激活后登录'; }
   });
 
   // 底部标签栏
@@ -3625,7 +3604,7 @@ function bindEvents() {
 // 切阶段时只刷新 chips
 function renderEditStagesOnly() {
   $('#edit-stages').innerHTML = ALL_STAGES.map(s =>
-    `<span class="chip ${draftStage === s ? 'on' : ''}" data-stage="${s}" style="${draftStage === s ? 'background:' + COLORS[s] + ';color:#fff' : ''}" role="button" tabindex="0">${s}</span>`).join('');
+    `<span class="chip ${draftStage === s ? 'on' : ''}" data-stage="${s}" style="${draftStage === s ? 'background:' + COLORS[s] : ''}" role="button" tabindex="0">${s}</span>`).join('');
 }
 
 // ---------- 启动 ----------
