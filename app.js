@@ -1076,22 +1076,24 @@ function pipelineHTML(rec) {
     <div class="pipeline${isTerminal ? ' is-term' : ''}">${stepsHTML}</div>
   </div>`;
 }
-// ---------- 投递卡片 ----------
+// ---------- 投递列表行（移动端竖排 / 桌面端三列无界工作台行） ----------
 function recCardHTML(rec) {
-  const color = COLORS[rec.stage] || '#64748B';
+  const color = COLORS[rec.stage] || 'var(--text3)';
   const normBase = normalizeLocation(rec.base);
   const bits = [rec.group_name, rec.position, rec.sub_unit, normBase].filter(Boolean).map(esc).join(' · ');
   const stageDate = rec.stage_dates && rec.stage_dates[rec.stage];
   const metaBits = [stageDate ? esc(stageDate) : '', relTime(rec.update_time) ? esc(relTime(rec.update_time)) : ''].filter(Boolean).join(' · ');
 
   return `<div class="rec" data-id="${rec.id}" role="button" tabindex="0">
-    <div class="rec-top">
-      <div class="rec-title">${esc(rec.company)}</div>
-      <span class="pill" style="--pill-c:${color}">${esc(rec.stage)}</span>
+    <div class="rec-lead">
+      <div class="rec-title-line">
+        <span class="rec-title">${esc(rec.company)}</span>
+      </div>
+      ${bits ? `<div class="rec-sub">${bits}</div>` : ''}
     </div>
-    ${bits ? `<div class="rec-sub">${bits}</div>` : ''}
-    ${pipelineHTML(rec)}
-    <div class="rec-foot">
+    <div class="rec-mid">${pipelineHTML(rec)}</div>
+    <div class="rec-end">
+      <span class="pill" style="--pill-c:${color}">${esc(rec.stage)}</span>
       <span class="rec-meta">${metaBits}</span>
       ${hitBadgeHTML(rec)}
     </div>
@@ -1339,38 +1341,29 @@ function bucketCardHTML(item) {
   const recs = item.recs;
   const gp = groupProgress(recs) || { stage: '投递', date: '' };
   const color = COLORS[gp.stage] || 'var(--brand)';
-  const dateTxt = gp.date ? ` · ${esc(gp.date)}` : '';
-  if (item.type === 'group') {
-    const unitN = new Set(recs.map(unitKey)).size;
-    const names = recs.map(r => String(r.sub_unit || '').trim() || r.company);
-    const uniq = [...new Set(names.filter(Boolean))];
-    const preview = uniq.length ? uniq.slice(0, 4).join(' · ') + (uniq.length > 4 ? ` +${uniq.length - 4}` : '') : '';
-    return `<div class="rec group" data-group="${esc(item.label)}" role="button" tabindex="0">
-      <div class="rec-top">
-        <div class="rec-title">${esc(item.label)}</div>
-        <span class="g-badge">${unitN} 单位 · ${recs.length} 岗</span>
+  const isGroup = item.type === 'group';
+  const unitN = isGroup ? new Set(recs.map(unitKey)).size : 0;
+  const badgeTxt = isGroup ? `${unitN} 单位 · ${recs.length} 岗` : `${recs.length} 岗`;
+  const names = isGroup
+    ? recs.map(r => String(r.sub_unit || '').trim() || r.company)
+    : recs.map(r => String(r.position || '').trim());
+  const uniq = [...new Set(names.filter(Boolean))];
+  const preview = uniq.length ? uniq.slice(0, 4).join(' · ') + (uniq.length > 4 ? ` +${uniq.length - 4}` : '') : '';
+  const dataAttr = isGroup ? `data-group="${esc(item.label)}"` : `data-unit="${unitKeyAttr(item.key)}"`;
+  const latestRec = recs.find(r => r.stage === gp.stage) || recs[0];
+  return `<div class="rec group" ${dataAttr} role="button" tabindex="0">
+    <div class="rec-lead">
+      <div class="rec-title-line">
+        <span class="rec-title">${esc(item.label)}</span>
+        <span class="g-badge">${badgeTxt}</span>
       </div>
       ${preview ? `<div class="rec-sub">${esc(preview)}</div>` : ''}
-      <div class="rec-foot">
-        <span class="rec-meta"><strong style="color:${color}">${esc(gp.stage)}</strong>${dateTxt}</span>
-        ${bucketHitHTML(recs)}
-        <span class="rec-arrow" aria-hidden="true">›</span>
-      </div>
-    </div>`;
-  }
-  const posNames = recs.map(r => String(r.position || '').trim());
-  const uniqPos = [...new Set(posNames.filter(Boolean))];
-  const posPreview = uniqPos.length ? uniqPos.slice(0, 4).join(' · ') + (uniqPos.length > 4 ? ` +${uniqPos.length - 4}` : '') : '';
-  return `<div class="rec group" data-unit="${unitKeyAttr(item.key)}" role="button" tabindex="0">
-    <div class="rec-top">
-      <div class="rec-title">${esc(item.label)}</div>
-      <span class="g-badge">${recs.length} 岗</span>
     </div>
-    ${posPreview ? `<div class="rec-sub">${esc(posPreview)}</div>` : ''}
-    <div class="rec-foot">
-      <span class="rec-meta"><strong style="color:${color}">${esc(gp.stage)}</strong>${dateTxt}</span>
+    <div class="rec-mid">${pipelineHTML(latestRec)}</div>
+    <div class="rec-end">
+      <span class="pill" style="--pill-c:${color}">${esc(gp.stage)}</span>
+      <span class="rec-meta">${gp.date ? esc(gp.date) : ''}</span>
       ${bucketHitHTML(recs)}
-      <span class="rec-arrow" aria-hidden="true">›</span>
     </div>
   </div>`;
 }
@@ -3050,7 +3043,7 @@ function closeSheet() {
 // + 「当前阶段（日期）· 更新于」，和列表单卡的 rec-foot 同一套信息
 // unitTag：只有 1 个岗位时把单位名并进卡片，省掉一层「单位标题 + 卡片」的重复结构
 // 多岗位行的轮换识别色：与阶段色（COLORS）区分开，色相拉满、饱和度适中，亮暗主题都够对比
-const POS_ACCENTS = ['#0F6B5E', '#1D4ED8', '#B45309', '#6D28D9', '#BE123C', '#0369A1'];
+const POS_ACCENTS = ['#2563EB', '#059669', '#D97706', '#7C3AED', '#DC2626', '#0284C7'];
 function posRowHTML(r, showGroup, unitTag, idx, total) {
   const rc = COLORS[r.stage] || '#64748B';
   const latest = r.stage_dates && r.stage_dates[r.stage];
