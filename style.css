@@ -34,6 +34,8 @@
 
   --topbar-bg: rgba(255, 255, 255, 0.92);
   --tab-bg: rgba(255, 255, 255, 0.96);
+  --shadow-card: 0 1px 2px rgba(15, 17, 21, 0.04);
+  --shadow-hover: 0 4px 14px -4px rgba(15, 17, 21, 0.09);
   --shadow-float: 0 12px 32px -8px rgba(15, 17, 21, 0.16), 0 0 0 1px rgba(15, 17, 21, 0.06);
 
   /* 阶段语义色（亮色：明快精准、白底 >= 4.5:1） */
@@ -66,13 +68,13 @@ html { color-scheme: light; }
 /* 暗色：纯曜墨黑主画布 + 沉岩副画布 + 极锐纯白主按钮 + 清透天青蓝强调 */
 html[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0A0B0E;
-  --panel: #111318;
-  --hover: #161921;
-  --card: #111318;
-  --field: #0D0F14;
-  --surface-2: #191D26;
-  --surface-3: #232834;
+  --bg: #0E1015;
+  --panel: #090A0E;
+  --hover: #181C26;
+  --card: #141821;
+  --field: #0C0E14;
+  --surface-2: #1B202C;
+  --surface-3: #242B3A;
 
   --text: #F4F5F7;
   --text2: #98A0AE;
@@ -99,6 +101,8 @@ html[data-theme="dark"] {
 
   --topbar-bg: rgba(10, 11, 14, 0.90);
   --tab-bg: rgba(17, 19, 24, 0.96);
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 2px 8px rgba(0, 0, 0, 0.32);
+  --shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.075), 0 8px 22px -6px rgba(0, 0, 0, 0.55);
   --shadow-float: 0 18px 42px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(255, 255, 255, 0.09);
 
   /* 阶段语义色（暗色：清透通亮） */
@@ -381,13 +385,13 @@ main {
 #btn-discard-draft { margin-bottom: 10px; }
 
 /* ---------- 首页工作区（移动端竖排） ---------- */
-.feed-workspace { display: flex; flex-direction: column; }
-.feed-main { min-width: 0; }
+.feed-workspace { display: flex; flex-direction: column; background: var(--panel); }
+.feed-main { min-width: 0; padding-bottom: 20px; }
 
-/* ---------- 日程面板（副画布色块，无外框重阴影） ---------- */
+/* ---------- 日程面板（通高对齐副栏，纯白 / 深岩面） ---------- */
 .schedule {
   order: -1;
-  background: var(--panel);
+  background: var(--bg);
   border-bottom: 1px solid var(--line);
   padding: 14px 16px 16px;
 }
@@ -417,12 +421,13 @@ main {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 10px;
-  margin: 0 -10px;
+  padding: 9px 10px;
   border-radius: var(--radius-sm);
+  background: var(--panel);
   cursor: pointer;
   transition: background-color 150ms var(--ease);
 }
+.sch-row + .sch-row { margin-top: 6px; }
 .sch-row:hover { background: var(--hover); }
 .sch-day.is-today .sch-row:first-of-type { background: var(--brand-soft); }
 
@@ -729,6 +734,7 @@ html[data-theme="dark"] #edit-stages .chip.on { color: #0A0B0E; font-weight: 700
 .chips.filter {
   gap: 20px;
   padding: 12px 16px 0;
+  background: var(--panel);
   border-bottom: 1px solid var(--line);
 }
 .chips.filter .chip {
@@ -749,7 +755,7 @@ html[data-theme="dark"] #edit-stages .chip.on { color: #0A0B0E; font-weight: 700
 }
 
 /* ---------- 搜索页 ---------- */
-#view-search { padding: 16px 16px 0; }
+#view-search { padding: 16px 16px 0; background: var(--panel); min-height: calc(100vh - var(--toph)); }
 .search-head { margin: 0 0 12px; }
 .search-bar {
   display: flex;
@@ -796,36 +802,48 @@ html[data-theme="dark"] #edit-stages .chip.on { color: #0A0B0E; font-weight: 700
 .hit-chip { font-size: var(--fs-sm); color: var(--brand); font-weight: 600; }
 .hit-line { display: inline-flex; flex-wrap: wrap; gap: 8px; }
 
-/* ---------- 无界通透列表行（告别漂浮白盒与侧边彩线） ---------- */
-.list { display: flex; flex-direction: column; }
+/* ---------- 多列独立卡片框（清爽描边、无单侧粗彩线） ---------- */
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px 16px 0;
+}
 
 .rec {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr;
   grid-template-areas:
     "lead end"
     "mid  mid";
   column-gap: 12px;
-  row-gap: 12px;
-  padding: 16px;
-  border-bottom: 1px solid var(--line);
-  background: var(--bg);
+  row-gap: 16px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
   cursor: pointer;
-  transition: background-color 150ms var(--ease);
+  transition: border-color 160ms var(--ease), box-shadow 180ms var(--ease), transform 180ms var(--ease);
 }
-.rec:hover { background: var(--hover); }
-.rec.group { background: var(--bg); }
-.rec.group:hover { background: var(--hover); }
+.rec:hover {
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-hover);
+  transform: translateY(-1px);
+}
+.rec.group { background: var(--card); }
+.rec.group:hover { border-color: var(--line-strong); box-shadow: var(--shadow-hover); }
 
 .rec-lead { grid-area: lead; min-width: 0; }
-.rec-mid  { grid-area: mid;  min-width: 0; }
+.rec-mid  { grid-area: mid;  min-width: 0; align-self: end; }
 .rec-end  {
   grid-area: end;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   justify-content: flex-start;
-  gap: 4px;
+  gap: 5px;
 }
 
 .rec-title-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -1149,7 +1167,7 @@ html[data-theme="dark"] #edit-stages .chip.on { color: #0A0B0E; font-weight: 700
   .auth-shell .auth-card .sub { margin: 6px 0 22px; }
 
   /* 顶栏满幅通透单行 */
-  .topbar-inner { padding: 0 124px 0 32px; }
+  .topbar-inner { padding: 0 120px 0 28px; }
   main { padding: 0; }
 
   .tabbar {
@@ -1185,7 +1203,7 @@ html[data-theme="dark"] #edit-stages .chip.on { color: #0A0B0E; font-weight: 700
   .fab {
     top: 10px;
     bottom: auto;
-    right: max(32px, calc(50% - var(--maxw) / 2 + 32px));
+    right: max(28px, calc(50% - var(--maxw) / 2 + 28px));
     height: 36px;
     padding: 0 14px 0 12px;
     border-radius: var(--radius-sm);
@@ -1195,14 +1213,14 @@ html[data-theme="dark"] #edit-stages .chip.on { color: #0A0B0E; font-weight: 700
   .fab-ico { width: 15px; height: 15px; }
   .toast { bottom: 28px; }
 
-  /* 顶部宏观数据带直接铺展在主画布上方 */
-  .hero { padding: 28px 32px 24px; }
+  /* 顶部宏观数据带与下方列表网格左边距完全对齐 */
+  .hero { padding: 26px 28px 22px; }
   .hero-stats { max-width: 820px; gap: 32px; }
   .hs { flex-direction: column; padding: 0; }
   .hs-label { margin-top: 0; margin-bottom: 6px; }
   .hs-num { font-size: 40px; font-weight: 700; letter-spacing: -0.045em; }
 
-  /* 核心分屏工作台：左纯白/纯黑主列表区 + 右 360px 浅灰/深岩通高日程侧栏 */
+  /* 核心分屏工作台：左瓷灰画布多列卡片框 + 右 360px 通高对齐日程侧栏 */
   .feed-workspace {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 360px;
@@ -1212,32 +1230,37 @@ html[data-theme="dark"] #edit-stages .chip.on { color: #0A0B0E; font-weight: 700
   .feed-workspace:has(#schedule.hidden) { grid-template-columns: minmax(0, 1fr); }
 
   .feed-main { padding-bottom: 56px; }
-  .chips.filter { padding: 14px 32px 0; }
+  .chips.filter { padding: 14px 28px 0; }
 
-  /* 桌面宽屏三列工作台行：一屏高密度扫视 10+ 家投递 */
-  .rec {
-    grid-template-columns: minmax(220px, 1.25fr) minmax(260px, 1.15fr) 156px;
-    grid-template-areas: "lead mid end";
-    align-items: center;
-    column-gap: 28px;
-    row-gap: 0;
-    padding: 16px 32px;
+  /* 桌面多列卡片框网格：有日程 2 列，无日程自动铺展 3 列 */
+  #feed-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    padding: 18px 28px 0;
   }
-  .rec-end { justify-content: center; }
+  .feed-workspace:has(#schedule.hidden) #feed-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .empty { grid-column: 1 / -1; }
 
-  /* 右侧通高副画布日程侧栏 */
+  /* 右侧通高对齐日程侧栏（保持与顶线、左分界线严丝合缝对齐） */
   .schedule {
     order: 1;
+    background: var(--bg);
     border-bottom: none;
     border-left: 1px solid var(--line);
     padding: 20px 24px 32px;
   }
   .sch-list { position: sticky; top: calc(var(--toph) + 20px); }
 
-  /* 搜索页宽屏同样采用无界通透列表行 */
-  #view-search { padding: 24px 32px 64px; }
+  /* 搜索页同样采用多列卡片框网格 */
+  #view-search { padding: 24px 28px 64px; }
   .search-head { max-width: 860px; }
-  #search-list .rec { padding-left: 12px; padding-right: 12px; margin: 0 -12px; border-radius: var(--radius-sm); }
+  #search-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    padding: 18px 0 0;
+  }
 
   /* 右侧抽屉 */
   .sheet-panel {
@@ -1266,4 +1289,8 @@ html[data-theme="dark"] #edit-stages .chip.on { color: #0A0B0E; font-weight: 700
   .p-add { width: auto; padding: 7px 14px; }
   .date-name { width: 64px; }
   .more-btn { width: auto; min-width: 220px; }
+}
+
+@media (min-width: 1240px) {
+  #search-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
