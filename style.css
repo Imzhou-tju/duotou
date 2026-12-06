@@ -324,37 +324,42 @@ main {
 }
 .view { display: block; }
 
-/* ---------- 顶部指标带（无外框，直接雕刻在画布上，底部细线分隔） ---------- */
+/* ---------- 顶部单行横排状态栏（紧凑克制，标签与数字同行基线对齐） ---------- */
 .hero {
   border-bottom: 1px solid var(--line);
-  padding: 16px 16px 14px;
+  padding: 11px 16px;
+  background: var(--bg);
 }
 .hero-stats {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
 }
 .hs {
-  display: flex;
-  flex-direction: column-reverse;
-  align-items: flex-start;
-  padding: 0 4px;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+}
+.hs + .hs {
+  padding-left: 18px;
+  border-left: 1px solid var(--line);
+}
+.hs-label {
+  font-size: var(--fs-sm);
+  color: var(--text2);
+  font-weight: 500;
 }
 .hs-num {
-  font-size: 26px;
+  font-size: var(--fs-md);
   font-weight: 700;
   color: var(--text);
-  letter-spacing: -0.04em;
-  line-height: 1.1;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
 .hs-offer .hs-num { color: var(--c-offer); }
-.hs-label {
-  font-size: var(--fs-sm);
-  color: var(--text3);
-  font-weight: 500;
-  margin-top: 3px;
-}
 
 /* ---------- 草稿提示条 ---------- */
 .draft-banner {
@@ -1114,6 +1119,8 @@ html[data-theme="dark"] #edit-stages .chip.on { color: #0A0B0E; font-weight: 700
 }
 
 @media (max-width: 360px) {
+  .hero-stats { gap: 6px 12px; }
+  .hs + .hs { padding-left: 12px; }
   .u-body { padding: 10px; }
   .pi-del { width: 32px; height: 32px; }
   .pi-idx { display: none; }
@@ -1213,18 +1220,17 @@ html[data-theme="dark"] #edit-stages .chip.on { color: #0A0B0E; font-weight: 700
   .fab-ico { width: 15px; height: 15px; }
   .toast { bottom: 28px; }
 
-  /* 顶部宏观数据带与下方列表网格左边距完全对齐 */
-  .hero { padding: 26px 28px 22px; }
-  .hero-stats { max-width: 820px; gap: 32px; }
-  .hs { flex-direction: column; padding: 0; }
-  .hs-label { margin-top: 0; margin-bottom: 6px; }
-  .hs-num { font-size: 40px; font-weight: 700; letter-spacing: -0.045em; }
+  /* 顶部横排状态栏与下方网格左边界对齐 */
+  .hero { padding: 12px 28px; }
+  .hero-stats { gap: 8px 24px; }
+  .hs + .hs { padding-left: 24px; }
+  .hs-num { font-size: var(--fs-lg); }
 
   /* 核心分屏工作台：左瓷灰画布多列卡片框 + 右 360px 通高对齐日程侧栏 */
   .feed-workspace {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 360px;
-    min-height: calc(100vh - var(--toph) - 118px);
+    min-height: calc(100vh - var(--toph) - 45px);
     align-items: stretch;
   }
   .feed-workspace:has(#schedule.hidden) { grid-template-columns: minmax(0, 1fr); }
