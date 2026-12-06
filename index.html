@@ -14,8 +14,8 @@
 <!-- 版本号：改动 app.js / style.css 后同步更新 v= 以刷新浏览器缓存 -->
 <link rel="preload" as="script" href="config.js">
 <link rel="preload" as="script" href="vendor/supabase-js.js">
-<link rel="preload" as="script" href="app.js?v=20261206-3" data-app>
-<link rel="stylesheet" href="style.css?v=20261206-3">
+<link rel="preload" as="script" href="app.js?v=20261206-4" data-app>
+<link rel="stylesheet" href="style.css?v=20261206-4">
 <script>
 /* 主题：在样式表生效前把上次的亮/暗选择写到 <html data-theme>，避免暗色首屏闪烁。 */
 (function () {
@@ -397,6 +397,12 @@ try {
   tryNext(0);
   // 看门狗：请求被挂起时既不会 load 也不会 error，超时后强制进主流程
   setTimeout(function () { if (!window.__appStarted) { window.__sdkFailed = true; boot(); } }, 8000);
+  // 首屏完成后注册 Service Worker：手机端再次刷新直接从本地缓存秒出静态壳
+  if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    });
+  }
 })();
 </script>
 </body>

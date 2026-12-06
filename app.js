@@ -725,6 +725,31 @@ async function initAuth() {
     showBootError('初始化失败：' + ((e && e.message) || e));
   }
 }
+// 从 localStorage 同步读取上次持久化的 Supabase 会话用户（只读，不发网络请求）：
+// 当 access_token 超过 1 小时过期时，免去等远端 refresh_token 往返才画首屏的 2~10 秒卡顿。
+function readCachedSessionUser() {
+  try {
+    const keys = [];
+    if (typeof SUPABASE_URL === 'string' && /^https?:\/\//.test(SUPABASE_URL)) {
+      const ref = new URL(SUPABASE_URL).hostname.split('.')[0];
+      if (ref) keys.push(`sb-${ref}-auth-token`);
+    }
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && /^sb-[^-]+-auth-token$/.test(k) && !keys.includes(k)) keys.push(k);
+    }
+    for (const k of keys) {
+      const raw = localStorage.getItem(k);
+      if (!raw) continue;
+      const obj = JSON.parse(raw);
+      const u = obj && (obj.user || (obj.currentSession && obj.currentSession.user));
+      const hasToken = !!(obj && (obj.refresh_token || obj.access_token || (obj.currentSession && obj.currentSession.refresh_token)));
+      if (u && u.id && hasToken) return u;
+    }
+  } catch (e) { /* 解析失败或隐私模式：回退正常 getSession 流程 */ }
+  return null;
+}
+
 async function doInitAuth() {
   if (window.__sdkFailed || typeof window.supabase === 'undefined') {
     // SDK 没加载出来：此时 config.js 里再怎么配也没用，直接给可重试的提示
@@ -738,25 +763,72 @@ async function doInitAuth() {
     return;
   }
   sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-    // 显式声明：会话存 localStorage、自动刷新。手机浏览器的普通模式下标明了这两项，
-    // 登录一次后续打开就不用再输（无痕模式 / 开了「阻止 Cookie」的 Safari 每次都会清，属预期）。
     persistSession: true,
     autoRefreshToken: true,
   });
-  const { data } = await sb.auth.getSession();
-  if (data && data.session) {
-    user = data.session.user;
-    await enterApp();
-  } else {
-    hideBoot();
-    $('#view-auth').classList.remove('hidden');
-    // 未登录先探一下服务器通不通：手机移动网络直连 supabase.co 经常被拦，
-    // 与其等用户填完密码点登录才看到「网络异常」，不如在这里就把原因说明白
-    probeSupabase();
+
+  // 抢跑渲染：本地存在上次登录会话与数据缓存时，不等远端 token 刷新直接 0ms 进首页
+  let fastStarted = false;
+  const cachedUser = readCachedSessionUser();
+  if (cachedUser) {
+    user = cachedUser;
+    const cachedList = readRecordsCache();
+    if (cachedList !== null) {
+      fastStarted = true;
+      $('#view-auth').classList.add('hidden');
+      $('#app-root').classList.remove('hidden');
+      $('#user-email').textContent = user.email || '';
+      applyRecords(cachedList);
+      loadState = 'ok';
+      renderDatalists();
+      showView('feed');
+    } else {
+      user = null;
+    }
   }
-  sb.auth.onAuthStateChange((_evt, session) => {
-    if (!session && user) { user = null; records = []; location.reload(); }
+
+  sb.auth.onAuthStateChange((evt, session) => {
+    if (evt === 'SIGNED_OUT' && user) { user = null; records = []; location.reload(); }
+    else if (session && session.user) {
+      user = session.user;
+      const em = $('#user-email'); if (em) em.textContent = user.email || '';
+    }
   });
+
+  // 后台校验/刷新真实会话：已抢跑时不阻塞首屏；失败若是无有效会话则切回登录页
+  try {
+    const { data, error } = await sb.auth.getSession();
+    if (data && data.session) {
+      user = data.session.user;
+      if (fastStarted) {
+        $('#user-email').textContent = user.email || '';
+        loadRecords({ background: true });
+      } else {
+        await enterApp();
+      }
+      return;
+    }
+    // 明确无会话且非网络故障：切回登录页
+    if (!error) {
+      user = null;
+      records = [];
+      hideBoot();
+      $('#app-root').classList.add('hidden');
+      $('#view-auth').classList.remove('hidden');
+      probeSupabase();
+    } else if (!fastStarted) {
+      hideBoot();
+      $('#view-auth').classList.remove('hidden');
+      probeSupabase();
+    }
+  } catch (e) {
+    // 手机短暂断网导致 refresh_token 超时：已抢跑则保留离线缓存视图，不把用户踢出界面
+    if (!fastStarted) {
+      hideBoot();
+      $('#view-auth').classList.remove('hidden');
+      probeSupabase();
+    }
+  }
 }
 // 服务器连通性探测：发一个不带凭据的轻请求，能收到任何 HTTP 状态（401 也算）就说明通。
 // 只影响提示文案，不拦截登录——用户照样可以点登录（比如探测刚好超时但网络是好的）。
