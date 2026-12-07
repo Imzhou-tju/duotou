@@ -27,13 +27,13 @@ drop policy if exists "own update" on public.applications;
 drop policy if exists "own delete" on public.applications;
 
 create policy "own select" on public.applications
-  for select using (owner_id = auth.uid());
+  for select to authenticated using (owner_id = auth.uid());
 create policy "own insert" on public.applications
-  for insert with check (owner_id = auth.uid());
+  for insert to authenticated with check (owner_id = auth.uid());
 create policy "own update" on public.applications
-  for update using (owner_id = auth.uid()) with check (owner_id = auth.uid());
+  for update to authenticated using (owner_id = auth.uid()) with check (owner_id = auth.uid());
 create policy "own delete" on public.applications
-  for delete using (owner_id = auth.uid());
+  for delete to authenticated using (owner_id = auth.uid());
 
 create index if not exists idx_applications_owner   on public.applications(owner_id);
 create index if not exists idx_applications_update  on public.applications(update_time desc);
@@ -71,17 +71,17 @@ drop policy if exists "remark-media own delete" on storage.objects;
 
 -- 只有图片路径的第一段等于自己 user id 时，才允许读 / 写 / 改 / 删
 create policy "remark-media own select" on storage.objects
-  for select using (
+  for select to authenticated using (
     bucket_id = 'remark-media'
     and (storage.foldername(name))[1] = auth.uid()::text
   );
 create policy "remark-media own insert" on storage.objects
-  for insert with check (
+  for insert to authenticated with check (
     bucket_id = 'remark-media'
     and (storage.foldername(name))[1] = auth.uid()::text
   );
 create policy "remark-media own update" on storage.objects
-  for update using (
+  for update to authenticated using (
     bucket_id = 'remark-media'
     and (storage.foldername(name))[1] = auth.uid()::text
   ) with check (
@@ -89,7 +89,7 @@ create policy "remark-media own update" on storage.objects
     and (storage.foldername(name))[1] = auth.uid()::text
   );
 create policy "remark-media own delete" on storage.objects
-  for delete using (
+  for delete to authenticated using (
     bucket_id = 'remark-media'
     and (storage.foldername(name))[1] = auth.uid()::text
   );

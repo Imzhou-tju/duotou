@@ -26,8 +26,7 @@
  *   - 免费额度 10 万次/天，个人投递记录远够用。
  */
 
-const SUPABASE_ORIGIN = (typeof SUPABASE_ORIGIN !== 'undefined' ? SUPABASE_ORIGIN : '')
-  || 'https://evdkesfvgfhkuaitanhr.supabase.co';
+const DEFAULT_SUPABASE_ORIGIN = 'https://evdkesfvgfhkuaitanhr.supabase.co';
 
 // 允许跨域的来源：你的线上页面地址（末尾不带斜杠）
 const ALLOWED_ORIGIN = 'https://imzhou-tju.github.io';
@@ -43,18 +42,19 @@ const CORS_HEADERS = {
 };
 
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     // 预检：直接回 204，浏览器才会放行真正的请求
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
 
+    const upstreamOrigin = (env && env.SUPABASE_ORIGIN) || DEFAULT_SUPABASE_ORIGIN;
     const url = new URL(request.url);
-    const target = new URL(url.pathname + url.search, SUPABASE_ORIGIN);
+    const target = new URL(url.pathname + url.search, upstreamOrigin);
 
     // 转发用的请求头：保留 supabase-js 需要的，去掉 Cloudflare 自己加的
     const headers = new Headers(request.headers);
-    headers.set('Host', new URL(SUPABASE_ORIGIN).host);
+    headers.set('Host', new URL(upstreamOrigin).host);
     headers.delete('cf-connecting-ip');
     headers.delete('cf-ipcountry');
     headers.delete('cf-ray');
@@ -74,6 +74,7 @@ export default {
         headers,
         body,
         redirect: 'manual',   // 重定向也自己转，别让浏览器跨域跳来跳去
+        cf: { cacheTtl: 0, cacheEverything: false },  // 显式禁止边缘缓存多用户响应
       });
     } catch (e) {
       return new Response(JSON.stringify({ error: 'proxy_upstream_failed', detail: String(e) }), {
@@ -87,7 +88,11 @@ export default {
     for (const k of [...respHeaders.keys()]) {
       if (k.toLowerCase().startsWith('access-control-')) respHeaders.delete(k);
     }
-    Object.assign(respHeaders, CORS_HEADERS);
+    for (const [k, v] of Object.entries(CORS_HEADERS)) {
+      respHeaders.set(k, v);
+    }
+    respHeaders.set('Cache-Control', 'no-store');
+    respHeaders.set('Vary', 'Origin, Authorization');
 
     return new Response(resp.body, {
       status: resp.status,

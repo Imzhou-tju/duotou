@@ -17,7 +17,7 @@ const COLORS = {
 const MAX_POSITIONS = 10;   // 单个单位最多岗位数
 const MAX_UNITS = 20;       // 集团模式最多单位数
 const MAX_RECORDS = 60;     // 单次提交最多记录数
-// 岗位附件（存的是图片文件）：Supabase Storage 公开桶，路径固定 {user.id}/xxx，权限由 storage.objects 策略按目录限制
+// 岗位附件（存的是图片文件）：Supabase Storage 私有桶，路径固定 {user.id}/xxx，权限由 storage.objects 策略按目录限制
 const IMG_BUCKET = 'remark-media';
 const IMG_MAX_EDGE = 1600;      // 压缩后长边上限（px）
 const IMG_MAX_EDGE_PNG = 2400;  // 截图类 PNG 文字多，放宽一点避免字糊
@@ -38,6 +38,7 @@ function newUnit() {
 // ---------- 状态 ----------
 let sb = null;
 let user = null;
+let sessionEpoch = 0;       // 会话纪元：每次登录 / 切号 / 登出递增，用于丢弃跨账号在途异步响应
 let records = [];
 let editingId = null;
 let draftGroup = '';
@@ -406,7 +407,13 @@ function imgObjectName(ext) {
 }
 // 传完拿回 { path, url }：path 留着给「删记录时同步删文件」用
 async function uploadImage(file) {
+  if (!user || !user.id) throw new Error('请先登录');
+  const reqEpoch = sessionEpoch;
+  const reqUid = user.id;
   const { blob, ext, width, height } = await compressImage(file);
+  if (reqEpoch !== sessionEpoch || !user || user.id !== reqUid) {
+    throw new Error('登录状态已变更，请重试');
+  }
   const path = imgObjectName(ext);
   const { error } = await sb.storage.from(IMG_BUCKET).upload(path, blob, {
     contentType: blob.type, upsert: false,
@@ -427,6 +434,9 @@ function purgeSignedCache() { signedCache.clear(); }
 // 批量换签名：优先用缓存，只对缺的部分发一次 createSignedUrls
 async function signedUrlsOf(paths) {
   const map = new Map();
+  const reqEpoch = sessionEpoch;
+  const reqUid = user && user.id;
+  if (!reqUid) return map;
   const list = [...new Set((paths || []).filter(Boolean))];
   if (!list.length) return map;
   const now = Date.now();
@@ -438,6 +448,7 @@ async function signedUrlsOf(paths) {
   if (!miss.length) return map;
   try {
     const { data, error } = await sb.storage.from(IMG_BUCKET).createSignedUrls(miss, SIGNED_TTL);
+    if (reqEpoch !== sessionEpoch || !user || user.id !== reqUid) return new Map();
     if (!error && Array.isArray(data)) {
       for (const it of data) {
         if (it && it.path && it.signedUrl) {
@@ -451,10 +462,14 @@ async function signedUrlsOf(paths) {
 }
 // 渲染完再回填 src：所有 <img data-path> 拿到签名 URL 才显示，同时补 data-preview 供点开看大图
 async function hydrateImages(root) {
+  const reqEpoch = sessionEpoch;
+  const reqUid = user && user.id;
+  if (!reqUid) return;
   const els = [...(root || document).querySelectorAll('img[data-path]')]
     .filter(el => el.dataset.path && !el.dataset.loaded);
   if (!els.length) return;
   const map = await signedUrlsOf(els.map(el => el.dataset.path));
+  if (reqEpoch !== sessionEpoch || !user || user.id !== reqUid) return;
   for (const el of els) {
     el.dataset.loaded = '1';
     const url = map.get(el.dataset.path) || '';
@@ -725,29 +740,75 @@ async function initAuth() {
     showBootError('初始化失败：' + ((e && e.message) || e));
   }
 }
-// 从 localStorage 同步读取上次持久化的 Supabase 会话用户（只读，不发网络请求）：
+// 从 localStorage 同步读取当前项目持久化的 Supabase 会话用户（只读精确 key，不扫描其他项目遗留 key）：
 // 当 access_token 超过 1 小时过期时，免去等远端 refresh_token 往返才画首屏的 2~10 秒卡顿。
 function readCachedSessionUser() {
   try {
-    const keys = [];
-    if (typeof SUPABASE_URL === 'string' && /^https?:\/\//.test(SUPABASE_URL)) {
-      const ref = new URL(SUPABASE_URL).hostname.split('.')[0];
-      if (ref) keys.push(`sb-${ref}-auth-token`);
-    }
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && /^sb-[^-]+-auth-token$/.test(k) && !keys.includes(k)) keys.push(k);
-    }
-    for (const k of keys) {
-      const raw = localStorage.getItem(k);
-      if (!raw) continue;
-      const obj = JSON.parse(raw);
-      const u = obj && (obj.user || (obj.currentSession && obj.currentSession.user));
-      const hasToken = !!(obj && (obj.refresh_token || obj.access_token || (obj.currentSession && obj.currentSession.refresh_token)));
-      if (u && u.id && hasToken) return u;
-    }
+    if (typeof SUPABASE_URL !== 'string' || !/^https?:\/\//.test(SUPABASE_URL)) return null;
+    const ref = new URL(SUPABASE_URL).hostname.split('.')[0];
+    if (!ref) return null;
+    const raw = localStorage.getItem(`sb-${ref}-auth-token`);
+    if (!raw) return null;
+    const obj = JSON.parse(raw);
+    const u = obj && (obj.user || (obj.currentSession && obj.currentSession.user));
+    const hasToken = !!(obj && (obj.refresh_token || obj.access_token || (obj.currentSession && obj.currentSession.refresh_token)));
+    if (u && u.id && hasToken) return u;
   } catch (e) { /* 解析失败或隐私模式：回退正常 getSession 流程 */ }
   return null;
+}
+
+// 统一清理当前账号的全部内存状态、定时器、弹层与 DOM，防止切号 / 过期重登时串数据
+function resetUserSessionState(opts) {
+  const purgeLocal = !!(opts && opts.purgeLocal);
+  const keepAuthReturnEdit = !!(opts && opts.keepAuthReturnEdit);
+  sessionEpoch++;
+  stopDraftPolling();
+  if (purgeLocal && user && user.id) {
+    purgeRecordsCache();
+    clearDraft();
+  }
+  purgeSignedCache();
+  records = [];
+  lastCacheJSON = '';
+  loadState = 'idle';
+  loadErrorMessage = '';
+  lastDeleted = null;
+  editingId = null;
+  draftGroup = '';
+  draftMode = 'single';
+  draftStage = '投递';
+  draftDates = {};
+  draftTimes = {};
+  stageScope = null;
+  draftUnits = [newUnit()];
+  groupEditStageDates = null;
+  groupEditStageTimes = null;
+  groupEditStage = '投递';
+  draftScratch = null;
+  restoringDraft = false;
+  lastDraftSnapshot = '';
+  sheetId = null;
+  sheetSyncChains.clear();
+  feedFilter = 'all';
+  searchState = { kw: '', stage: '全部', sort: 'update' };
+  if (!keepAuthReturnEdit) {
+    authReturnEdit = false;
+    authReturnEditUid = null;
+  }
+  if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+  const toastEl = $('#toast'); if (toastEl) toastEl.classList.add('hidden');
+  closeSheet();
+  if (imgViewer) {
+    imgViewer.classList.add('hidden');
+    const vImg = imgViewer.querySelector('img');
+    if (vImg) vImg.src = '';
+  }
+  const editEl = $('#view-edit'); if (editEl) editEl.classList.add('hidden');
+  const feedEl = $('#feed-list'); if (feedEl) feedEl.innerHTML = '';
+  const searchEl = $('#search-list'); if (searchEl) searchEl.innerHTML = '';
+  const schEl = $('#schedule-list'); if (schEl) schEl.innerHTML = '';
+  const schWrap = $('#schedule'); if (schWrap) schWrap.classList.add('hidden');
+  renderDatalists();
 }
 
 async function doInitAuth() {
@@ -788,8 +849,22 @@ async function doInitAuth() {
   }
 
   sb.auth.onAuthStateChange((evt, session) => {
-    if (evt === 'SIGNED_OUT' && user) { user = null; records = []; location.reload(); }
-    else if (session && session.user) {
+    if (evt === 'SIGNED_OUT' && user) {
+      resetUserSessionState({ purgeLocal: true });
+      user = null;
+      location.reload();
+      return;
+    }
+    if (session && session.user) {
+      const prevUid = user && user.id;
+      const nextUid = session.user.id;
+      // 多标签页切换账号：立即清空旧账号内存与定时器并刷新，防止跨账号写库或缓存污染
+      if (prevUid && nextUid && prevUid !== nextUid) {
+        resetUserSessionState();
+        user = session.user;
+        location.reload();
+        return;
+      }
       user = session.user;
       const em = $('#user-email'); if (em) em.textContent = user.email || '';
     }
@@ -799,19 +874,22 @@ async function doInitAuth() {
   try {
     const { data, error } = await sb.auth.getSession();
     if (data && data.session) {
-      user = data.session.user;
-      if (fastStarted) {
+      const realUser = data.session.user;
+      if (fastStarted && cachedUser && realUser.id === cachedUser.id) {
+        user = realUser;
         $('#user-email').textContent = user.email || '';
         loadRecords({ background: true });
       } else {
+        if (fastStarted) resetUserSessionState();
+        user = realUser;
         await enterApp();
       }
       return;
     }
-    // 明确无会话且非网络故障：切回登录页
+    // 明确无会话且非网络故障：清理抢跑状态与失效本地缓存，切回登录页
     if (!error) {
+      resetUserSessionState({ purgeLocal: true });
       user = null;
-      records = [];
       hideBoot();
       $('#app-root').classList.add('hidden');
       $('#view-auth').classList.remove('hidden');
@@ -847,6 +925,10 @@ async function probeSupabase() {
 }
 
 async function enterApp() {
+  const nextUser = user;
+  const shouldReturnEdit = !!(authReturnEdit && nextUser && authReturnEditUid === nextUser.id);
+  resetUserSessionState();
+  user = nextUser;
   $('#view-auth').classList.add('hidden');
   $('#app-root').classList.remove('hidden');
   $('#user-email').textContent = user.email || '';
@@ -859,9 +941,8 @@ async function enterApp() {
   } else {
     loadState = 'loading';
   }
-  // 登录过期被弹回去的：登录成功后直接回编辑页，草稿原样恢复
-  if (authReturnEdit) {
-    authReturnEdit = false;
+  // 登录过期被弹回去且重登为同一账号：登录成功后直接回编辑页，草稿原样恢复
+  if (shouldReturnEdit) {
     const d = readDraft();
     if (d && !draftIsEmpty(d)) {
       restoreDraft(d);
@@ -879,16 +960,33 @@ async function enterApp() {
 // 记住要从编辑页来，然后回登录页重登——登录成功后直接回到编辑页，草稿原样恢复，
 // 不用重新填写。
 let authReturnEdit = false;    // 被登录过期弹回登录页时，记住登录成功后要回编辑页
+let authReturnEditUid = null;  // 仅当重登为同一账号时才自动恢复编辑页，避免切号串入
 async function ensureSession() {
   if (!sb) return false;
+  const prevUid = user && user.id;
   try {
     const { data } = await sb.auth.getSession();
-    if (data && data.session) { user = data.session.user; return true; }
+    if (data && data.session) {
+      const nextUid = data.session.user && data.session.user.id;
+      if (prevUid && nextUid && prevUid !== nextUid) {
+        resetUserSessionState();
+        user = data.session.user;
+        location.reload();
+        return false;
+      }
+      user = data.session.user;
+      return true;
+    }
   } catch (e) { /* 取会话失败按未登录处理 */ }
   // 先落盘再走登录流程：persistDraft 在未登录时会直接返回，不落盘
-  try { persistDraft(); } catch (e) { /* 忽略 */ }
-  authReturnEdit = !!$('#view-edit') && !$('#view-edit').classList.contains('hidden');
-  user = null; records = [];
+  const inEdit = !!$('#view-edit') && !$('#view-edit').classList.contains('hidden');
+  if (inEdit) {
+    try { persistDraft(); } catch (e) { /* 忽略 */ }
+  }
+  authReturnEdit = inEdit;
+  authReturnEditUid = prevUid || null;
+  resetUserSessionState({ keepAuthReturnEdit: true });
+  user = null;
   hideBoot();
   $('#app-root').classList.add('hidden');
   $('#view-auth').classList.remove('hidden');
@@ -968,6 +1066,9 @@ function removeLocalRecord(id) {
   renderDatalists();
 }
 async function loadRecords(opts) {
+  const reqEpoch = sessionEpoch;
+  const reqUid = user && user.id;
+  if (!reqUid) return;
   const bg = !!(opts && opts.background);
   const startMut = localMutationSeq;
   const hasLocal = records.length > 0 || loadState === 'ok';
@@ -987,7 +1088,8 @@ async function loadRecords(opts) {
     const { data, error } = await sb.from('applications')
       .select('*').order('update_time', { ascending: false });
     if (error) throw new Error(error.message);
-    // 拉取期间用户已触发本地写操作：放弃用旧快照覆写，由写操作链路负责维护最新状态
+    // 会话已切换或拉取期间触发了本地写操作：直接丢弃旧响应，防止跨账号污染或覆写最新状态
+    if (reqEpoch !== sessionEpoch || !user || user.id !== reqUid) return;
     if (localMutationSeq !== startMut) return;
     const rows = data || [];
     const nextJSON = JSON.stringify(rows);
@@ -1001,6 +1103,7 @@ async function loadRecords(opts) {
       else if (currentView === 'search') renderSearch();
     }
   } catch (e) {
+    if (reqEpoch !== sessionEpoch || !user || user.id !== reqUid) return;
     if (localMutationSeq !== startMut) return;
     if (!records.length) {
       loadState = 'error';
@@ -2927,23 +3030,24 @@ let lastDeleted = null;
 
 async function deleteRecord(id) {
   id = id || editingId;
-  if (!id) return;
+  if (!id || !user || !user.id) return;
+  const reqEpoch = sessionEpoch;
+  const reqUid = user.id;
   const row = records.find(r => r.id === id);
   if (!confirm('确定删除这条投递记录？')) return;
   // 乐观删除：0ms 响应，后台落库失败则回滚
   const snapshot = row ? { ...row } : null;
-  lastDeleted = snapshot;
+  lastDeleted = snapshot ? { uid: reqUid, row: snapshot } : null;
   editingId = null;
   removeLocalRecord(id);
   closeSheet();
   showView('feed');
   toastAction(`已删除「${snapshot ? (snapshot.company || '未命名') : ''}」`, '撤销', restoreDeleted, 6000);
-  if (!(await ensureSession())) {
-    if (snapshot) upsertLocalRecords([snapshot]);
-    return;
-  }
+  if (!(await ensureSession())) return;
+  if (reqEpoch !== sessionEpoch || !user || user.id !== reqUid) return;
   const { error } = await sb.from('applications').delete().eq('id', id);
   if (error) {
+    if (reqEpoch !== sessionEpoch || !user || user.id !== reqUid) return;
     if (snapshot) {
       upsertLocalRecords([snapshot]);
       refreshListsAfterEdit();
@@ -2954,10 +3058,14 @@ async function deleteRecord(id) {
   if (snapshot) removeImageFiles(imgsOf(snapshot).map(x => x.path)).catch(() => {});
 }
 async function restoreDeleted() {
-  const row = lastDeleted;
+  const item = lastDeleted;
   lastDeleted = null;
-  if (!row) return;
+  if (!item || !item.row || !user || item.uid !== user.id) return;
+  const reqEpoch = sessionEpoch;
+  const reqUid = user.id;
+  const row = item.row;
   if (!(await ensureSession())) return;
+  if (reqEpoch !== sessionEpoch || !user || user.id !== reqUid) return;
   const payload = {};
   for (const f of WRITE_FIELDS) if (row[f] !== undefined) payload[f] = row[f];
   // 先乐观恢复到原位，远端落库后用真实 id 替换
@@ -2966,6 +3074,7 @@ async function restoreDeleted() {
   refreshListsAfterEdit();
   toast('已恢复', 'success');
   const { data, error } = await sb.from('applications').insert(payload).select();
+  if (reqEpoch !== sessionEpoch || !user || user.id !== reqUid) return;
   if (error) {
     removeLocalRecord(tempId);
     refreshListsAfterEdit();
@@ -3258,16 +3367,16 @@ function patchSheetDates(id, dates, msg, times) {
   if (sheetId === id) renderSheet(id);
   if (msg) toast(msg, 'success');
 
+  const reqEpoch = sessionEpoch;
+  const reqUid = user && user.id;
   const prevChain = sheetSyncChains.get(id) || Promise.resolve();
   const job = prevChain.then(async () => {
-    if (!(await ensureSession())) {
-      upsertLocalRecords([prevRow]);
-      refreshListsAfterEdit();
-      if (sheetId === id) renderSheet(id);
-      return;
-    }
+    if (reqEpoch !== sessionEpoch || !user || user.id !== reqUid) return;
+    if (!(await ensureSession())) return;
+    if (reqEpoch !== sessionEpoch || !user || user.id !== reqUid) return;
     const { error } = await sb.from('applications').update(patch).eq('id', id);
     if (error) {
+      if (reqEpoch !== sessionEpoch || !user || user.id !== reqUid) return;
       upsertLocalRecords([prevRow]);
       refreshListsAfterEdit();
       if (sheetId === id) renderSheet(id);
@@ -3750,7 +3859,10 @@ function bindEvents() {
   // 账户
   $('#btn-export').addEventListener('click', exportCSV);
   $('#btn-fix-base').addEventListener('click', normalizeAllBases);
-  $('#btn-signout').addEventListener('click', () => { purgeSignedCache(); purgeRecordsCache(); sb.auth.signOut(); });
+  $('#btn-signout').addEventListener('click', () => {
+    resetUserSessionState({ purgeLocal: true });
+    sb.auth.signOut();
+  });
 
   // 安卓返回键：先关掉最上面那层覆盖（详情弹层 / 编辑页），没有覆盖层才真的离开页面。
   // 少了这条监听，覆盖层不在历史栈里时按返回会直接退出应用。
