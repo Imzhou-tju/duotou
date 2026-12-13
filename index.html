@@ -435,10 +435,18 @@ try {
   tryNext(0);
   // 看门狗：请求被挂起时既不会 load 也不会 error，超时后强制进主流程
   setTimeout(function () { if (!window.__appStarted) { window.__sdkFailed = true; boot(); } }, 8000);
-  // 首屏完成后注册 Service Worker：手机端再次刷新直接从本地缓存秒出静态壳
+  // 首屏完成后注册 Service Worker：updateViaCache:'none' 绕过 GitHub Pages 10 分钟 HTTP 缓存，
+  // 新版 SW 接管后仅自动刷新一次，确保发布新版后无需反复强刷
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+    var _swReloaded = false;
+    var _hadCtrl = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!_hadCtrl || _swReloaded) return;
+      _swReloaded = true;
+      location.reload();
+    });
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('./sw.js').catch(function () {});
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(function () {});
     });
   }
 })();
