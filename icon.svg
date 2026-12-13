@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#111318"/>
-  <text x="50%" y="50%" dy="0.36em" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="232" font-weight="700" fill="#FFFFFF">多投</text>
+  <rect width="512" height="512" rx="44" fill="#181512"/>
+  <rect x="26" y="26" width="460" height="460" rx="22" fill="none" stroke="#F4EFE4" stroke-width="10" stroke-opacity="0.88"/>
+  <rect x="44" y="44" width="424" height="424" rx="12" fill="none" stroke="#A82820" stroke-width="6"/>
+  <text x="50%" y="50%" dy="0.35em" text-anchor="middle" font-family="'Songti SC','STSong','Noto Serif CJK SC','SimSun',Georgia,serif" font-size="214" font-weight="700" fill="#F4EFE4">多投</text>
 </svg>

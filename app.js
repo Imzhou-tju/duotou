@@ -1430,6 +1430,13 @@ function renderFeed() {
   $('#stat-int1').textContent = err ? '-' : int1;
   $('#stat-int2').textContent = err ? '-' : int2;
   $('#stat-offer').textContent = err ? '-' : offers;
+  // 报头日期刊号：与统计项同行展示，不增加垂直高度
+  const edEl = $('#edition-date');
+  if (edEl) {
+    const now = new Date();
+    const wk = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][now.getDay()];
+    edEl.textContent = `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 · ${wk}`;
+  }
   $$('#feed-filters .chip').forEach(c => c.classList.toggle('on', c.dataset.filter === feedFilter));
 
   const items = bucketize(feedFiltered());
