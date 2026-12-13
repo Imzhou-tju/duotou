@@ -1341,532 +1341,568 @@ html[data-theme="dark"] #edit-stages .chip.on { color: #0A0B0E; font-weight: 700
 }
 
 /* ============================================================
-   第三套可选风格：动漫悬赏报纸（第五人格庄园悬赏令美学 · data-theme="gazette"）
-   保留全部功能与高信息密度，独立变更色板、字体栈、印章、缝线与悬赏卡片排版
+   第三套可选风格：二次元怪谈漫报剪贴（Gothic Manga Broadsheet · data-theme="gazette"）
+   高反差象牙漫纸 × 浓墨黑 × 绯红套印，含不规则切角、斜切贴片、平行四边形进度尺与悬停微晃动效
    ============================================================ */
-html[data-theme="gazette"] {
-  color-scheme: light;
-  --bg: #E1CEAA;
-  --panel: #D6BF93;
-  --hover: #EBDAB6;
-  --card: #F3E5C6;
-  --field: #FBF3DF;
-  --surface-2: #D4BD90;
-  --surface-3: #C5AA79;
-
-  --text: #1F1711;
-  --text2: #4A3A2C;
-  --text3: #6C5846;
-
-  --line: #A78E67;
-  --line-strong: #231912;
-
-  --cta: #8E1B16;
-  --cta-hover: #73130F;
-  --cta-text: #FAF0D8;
-
-  --brand: #8E1B16;
-  --brand-hover: #6E120E;
-  --brand-soft: #EED5C8;
-  --line-brand: #B86B5E;
-  --ring: rgba(142, 27, 22, 0.22);
-
-  --success: #1D5E44;
-  --danger: #9B1C1C;
-  --danger-line: #BA6860;
-  --danger-soft: #EED4CC;
-  --on-brand: #FAF0D8;
-
-  --topbar-bg: #211812;
-  --tab-bg: #211812;
-  --shadow-card: inset 0 0 0 2px #F3E5C6, inset 0 0 0 3px rgba(35, 25, 18, 0.26), 0 3px 10px -4px rgba(31, 23, 17, 0.34);
-  --shadow-hover: inset 0 0 0 2px #F3E5C6, inset 0 0 0 3px rgba(142, 27, 22, 0.45), 0 8px 18px -6px rgba(31, 23, 17, 0.42);
-  --shadow-float: 0 14px 32px -6px rgba(24, 16, 10, 0.46), 0 0 0 2px #231912;
-
-  /* 动漫悬赏油墨阶段色（旧羊皮纸底均 >= 4.5:1） */
-  --c-apply: #22446B;
-  --c-eval: #4B3278;
-  --c-exam: #6E2B6B;
-  --c-int1: #8F4D08;
-  --c-int2: #A63B14;
-  --c-int3: #8E1B16;
-  --c-offer: #1D5E44;
-  --c-reject: #8A1C1C;
-  --c-drop: #5A4B3C;
-
-  --g-display: "ZCOOL XiaoWei", "Kaiti SC", "STKaiti", "KaiTi", "BiauKai", "Noto Serif SC", Georgia, serif;
-  --g-body: "FangSong", "STFangsong", "Noto Serif SC", "Songti SC", Georgia, serif;
-  --g-num: "Pirata One", "Baskerville Old Face", "Rockwell Condensed", "Book Antiqua", Georgia, serif;
-  --g-mono: "Courier New", "American Typewriter", ui-monospace, monospace;
-  --g-brass: #C69B56;
-
-  --radius: 2px;
-  --radius-sm: 2px;
-  scrollbar-color: #8A7250 #D6BF93;
+@keyframes gmTagWiggle {
+  0%   { transform: skewX(-10deg) rotate(0deg) translateY(0); }
+  25%  { transform: skewX(-10deg) rotate(-2.6deg) translateY(-1px); }
+  55%  { transform: skewX(-10deg) rotate(2deg) translateY(-1px); }
+  80%  { transform: skewX(-10deg) rotate(-0.9deg) translateY(0); }
+  100% { transform: skewX(-10deg) rotate(0deg) translateY(0); }
+}
+@keyframes gmNavWiggle {
+  0%   { transform: skewX(-6deg) rotate(0deg); }
+  28%  { transform: skewX(-6deg) rotate(-2.4deg) translateY(-1px); }
+  60%  { transform: skewX(-6deg) rotate(1.8deg) translateY(-1px); }
+  85%  { transform: skewX(-6deg) rotate(-0.8deg); }
+  100% { transform: skewX(-6deg) rotate(0deg); }
+}
+@keyframes gmStampPop {
+  0%   { transform: rotate(-4deg) skewX(-8deg) scale(1); }
+  38%  { transform: rotate(0.5deg) skewX(-8deg) scale(1.09); }
+  72%  { transform: rotate(-3.2deg) skewX(-8deg) scale(1.02); }
+  100% { transform: rotate(-1.8deg) skewX(-8deg) scale(1.04); }
 }
 
-/* 羊皮纸纤维 + 漫画半调网点暗纹 */
+html[data-theme="gazette"] {
+  color-scheme: light;
+  --bg: #EFE6D3;
+  --panel: #E7DAC0;
+  --hover: #F5ECDA;
+  --card: #FAF3E3;
+  --field: #FFFBF0;
+  --surface-2: #E4D4B4;
+  --surface-3: #D5C19A;
+
+  --text: #141110;
+  --text2: #3D352E;
+  --text3: #5C5248;
+
+  --line: #C5B494;
+  --line-strong: #141110;
+
+  --cta: #C41E22;
+  --cta-hover: #A21519;
+  --cta-text: #FAF3E3;
+
+  --brand: #C41E22;
+  --brand-hover: #9E1418;
+  --brand-soft: #F7DFDC;
+  --line-brand: #C41E22;
+  --ring: rgba(196, 30, 34, 0.22);
+
+  --success: #126E4B;
+  --danger: #B0181C;
+  --danger-line: #C41E22;
+  --danger-soft: #F9E0DD;
+  --on-brand: #FAF3E3;
+
+  --topbar-bg: #141110;
+  --tab-bg: #141110;
+  --shadow-card: none;
+  --shadow-hover: none;
+  --shadow-float: 5px 5px 0 #141110;
+
+  /* 怪谈漫报高反差语义色（配白字或浅漫纸均 >= 4.5:1） */
+  --c-apply: #1C4780;
+  --c-eval: #4E2A84;
+  --c-exam: #7A1F6E;
+  --c-int1: #A65206;
+  --c-int2: #C23B12;
+  --c-int3: #C41E22;
+  --c-offer: #126E4B;
+  --c-reject: #B0181C;
+  --c-drop: #524A42;
+
+  --g-display: "ZCOOL XiaoWei", "Kaiti SC", "STKaiti", "KaiTi", "SimHei", serif;
+  --g-body: "FangSong", "STFangsong", "Noto Serif SC", "PingFang SC", serif;
+  --g-num: "Pirata One", "Impact", "Rockwell Condensed", Georgia, sans-serif;
+  --g-mono: "Courier New", "American Typewriter", ui-monospace, monospace;
+
+  --radius: 0px;
+  --radius-sm: 0px;
+  scrollbar-color: #141110 #E7DAC0;
+}
+
+/* 漫画半调网点暗纹底纸 */
 html[data-theme="gazette"] body {
   font-family: var(--g-body);
   background-color: var(--bg);
-  background-image:
-    radial-gradient(rgba(35, 25, 18, 0.065) 1px, transparent 1px),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.78' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
-  background-size: 10px 10px, 160px 160px;
+  background-image: radial-gradient(rgba(20, 17, 16, 0.105) 1.15px, transparent 1.15px);
+  background-size: 11px 11px;
   caret-color: var(--brand);
 }
 html[data-theme="gazette"] ::selection {
-  background: rgba(142, 27, 22, 0.22);
-  color: #1F1711;
+  background: #C41E22;
+  color: #FAF3E3;
 }
 
-/* 深棕木刻顶栏 + 古铜双底线 */
+/* 浓墨黑顶栏 + 绯红粗底边 */
 html[data-theme="gazette"] .topbar {
   background: var(--topbar-bg);
   backdrop-filter: none;
-  border-bottom: 3px double var(--g-brass);
-  box-shadow: 0 3px 10px rgba(24, 16, 10, 0.32);
+  border-bottom: 4px solid var(--brand);
 }
 html[data-theme="gazette"] .brand {
   font-family: var(--g-display);
   font-size: 21px;
   letter-spacing: 0.08em;
-  color: #F4E6C6;
-  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.55);
+  color: #FAF3E3;
+  transform: skewX(-6deg);
 }
-html[data-theme="gazette"] .brand-mark { color: var(--g-brass); }
-html[data-theme="gazette"] .brand-mark path { stroke: #211812; }
-html[data-theme="gazette"] .brand-mark circle { fill: #8E1B16; }
-html[data-theme="gazette"] .user-email { color: #C9B591; font-family: var(--g-mono); }
+html[data-theme="gazette"] .brand-mark { color: #FAF3E3; }
+html[data-theme="gazette"] .brand-mark path { stroke: #141110; }
+html[data-theme="gazette"] .brand-mark circle { fill: #C41E22; }
+html[data-theme="gazette"] .user-email { color: #C2B8A8; font-family: var(--g-mono); }
 
 html[data-theme="gazette"] .topbar .theme-switcher {
-  background: rgba(244, 230, 198, 0.08);
-  border-color: rgba(198, 155, 86, 0.45);
+  background: rgba(250, 243, 227, 0.08);
+  border: 1.5px solid rgba(250, 243, 227, 0.35);
+  border-radius: 0;
+  transform: skewX(-6deg);
 }
-html[data-theme="gazette"] .topbar .ts-btn { color: #B8A37E; }
-html[data-theme="gazette"] .topbar .ts-btn:hover { color: #FAF0D8; background: rgba(244, 230, 198, 0.12); }
-html[data-theme="gazette"] .topbar .ts-btn.on { background: var(--g-brass); color: #211812; }
+html[data-theme="gazette"] .topbar .ts-btn { color: #B8AE9E; border-radius: 0; }
+html[data-theme="gazette"] .topbar .ts-btn:hover { color: #FAF3E3; background: rgba(250, 243, 227, 0.14); }
+html[data-theme="gazette"] .topbar .ts-btn.on { background: var(--brand); color: #FAF3E3; }
 
-/* 顶部档案卷宗统计栏（单行紧凑，复古衬线数字） */
+/* 顶部单行漫画行情条 */
 html[data-theme="gazette"] .hero {
-  background: var(--panel);
-  border-bottom: 2px solid var(--line-strong);
-  box-shadow: inset 0 -3px 0 0 var(--panel), inset 0 -4px 0 0 rgba(35, 25, 18, 0.32);
+  background: var(--card);
+  border-bottom: 2.5px solid var(--line-strong);
   padding: 9px 16px;
 }
-html[data-theme="gazette"] .hs + .hs { border-left: 1px dashed var(--line-strong); }
+html[data-theme="gazette"] .hs + .hs { border-left: 2px solid var(--line-strong); }
 html[data-theme="gazette"] .hs-label {
   font-family: var(--g-display);
-  font-weight: 700;
+  font-weight: 800;
   color: var(--text2);
   letter-spacing: 0.04em;
 }
 html[data-theme="gazette"] .hs-num {
   font-family: var(--g-num);
-  font-size: 20px;
+  font-size: 21px;
   font-weight: 700;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   line-height: 1.05;
-  color: #1F1711;
+  color: var(--text);
 }
 html[data-theme="gazette"] .hs-offer .hs-num { color: var(--c-offer); }
 
-/* 筛选条：庄园卷宗抽屉耳签（Folder Tabs），与原版平铺下划线明显区分 */
+/* 斜切漫画贴片筛选条 */
 html[data-theme="gazette"] .chips.filter {
   background: transparent;
-  border-bottom: 2px solid var(--line-strong);
-  gap: 6px;
-  padding-top: 10px;
+  border-bottom: 2.5px solid var(--line-strong);
+  gap: 10px;
+  padding: 11px 16px 0;
 }
 html[data-theme="gazette"] .chips.filter .chip {
   font-family: var(--g-display);
   font-size: 14px;
-  letter-spacing: 0.06em;
-  color: var(--text2);
-  background: rgba(214, 191, 147, 0.58);
-  border: 1.5px solid var(--line-strong);
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: var(--text);
+  background: var(--card);
+  border: 2px solid var(--line-strong);
   border-bottom: none;
   border-radius: 0;
-  padding: 5px 14px 6px;
-  margin-bottom: -2px;
+  padding: 5px 15px 6px;
+  margin-bottom: -2.5px;
+  transform: skewX(-10deg);
 }
 html[data-theme="gazette"] .chips.filter .chip:hover {
   background: var(--hover);
-  color: var(--text);
+  color: var(--brand);
 }
 html[data-theme="gazette"] .chips.filter .chip.on {
-  background: var(--card);
-  color: var(--brand);
-  border-top: 3px solid var(--brand);
-  border-bottom: 2px solid var(--card);
-  font-weight: 800;
+  background: var(--line-strong);
+  color: #FAF3E3;
+  border-color: var(--line-strong);
+  box-shadow: 3px -2px 0 var(--brand);
 }
 
-/* 核心排版变形：投递卡片 → 第五人格庄园悬赏通缉单 */
+/* 投递卡片：右下不规则斜切漫画纸 + 粗黑框 + 硬墨影（hover 亮绯红影） */
 html[data-theme="gazette"] .feed-workspace { background: transparent; }
-html[data-theme="gazette"] .list { gap: 11px; padding: 12px 14px 0; }
+html[data-theme="gazette"] .list { gap: 12px; padding: 13px 14px 0; }
 
 html[data-theme="gazette"] .rec {
   position: relative;
-  border: 2px solid var(--line-strong);
-  border-radius: 1px;
-  background-color: var(--card);
-  /* 四角暗铜铆钉点 + 淡淡纸张做旧晕染 */
-  background-image:
-    radial-gradient(circle at 7px 7px, #5A4532 1.6px, transparent 2px),
-    radial-gradient(circle at calc(100% - 7px) 7px, #5A4532 1.6px, transparent 2px),
-    radial-gradient(circle at 7px calc(100% - 7px), #5A4532 1.6px, transparent 2px),
-    radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), #5A4532 1.6px, transparent 2px),
-    radial-gradient(ellipse at 50% 45%, transparent 56%, rgba(112, 82, 46, 0.11) 100%);
-  box-shadow: var(--shadow-card);
-  padding: 11px 14px 10px;
+  border: 2.5px solid var(--line-strong);
+  border-radius: 0;
+  background: var(--card);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+  filter: drop-shadow(3.5px 3.5px 0 #141110);
+  padding: 12px 15px 11px;
   row-gap: 7px;
-  transition: transform 180ms var(--ease), box-shadow 180ms var(--ease), border-color 180ms var(--ease);
+  transition: transform 170ms var(--ease), filter 170ms var(--ease);
 }
 html[data-theme="gazette"] .rec:hover {
-  border-color: var(--brand);
-  box-shadow: var(--shadow-hover);
-  transform: translateY(-2px);
+  border-color: var(--line-strong);
+  transform: translate(-2px, -2px);
+  filter: drop-shadow(5.5px 5.5px 0 #C41E22);
 }
 
-/* 集团 / 多岗卡：厚叠卷宗双层纸边质感 */
+/* 集团 / 多岗聚合卡：右下角折叠暗纸双层辨识 */
 html[data-theme="gazette"] .rec.group {
-  border-bottom: 4px double var(--line-strong);
-  box-shadow:
-    inset 0 0 0 2px #F3E5C6,
-    inset 0 0 0 3px rgba(35, 25, 18, 0.28),
-    0 5px 0 -2px #D2BA8E,
-    0 6px 12px -4px rgba(31, 23, 17, 0.38);
-}
-html[data-theme="gazette"] .rec.group:hover {
-  border-bottom-color: var(--brand);
+  background: linear-gradient(135deg, #FAF3E3 88%, #E1CEA8 88%);
 }
 
-/* 悬赏单排版变化：顶部压印抬头线 + 底部虚线裁切线索尺 */
 html[data-theme="gazette"] .rec-lead { padding: 0; }
 html[data-theme="gazette"] .rec-title-line {
-  padding-bottom: 3px;
-  border-bottom: 1px solid rgba(35, 25, 18, 0.22);
+  padding-bottom: 4px;
+  border-bottom: 2px solid var(--line-strong);
 }
-html[data-theme="gazette"] .rec-sub { margin-top: 3px; }
-html[data-theme="gazette"] .rec-mid {
-  padding-top: 6px;
-  border-top: 1.5px dashed rgba(35, 25, 18, 0.34);
-}
-
-/* 卡片标题：大号雕版楷体 + 微弱铅墨阴影 */
 html[data-theme="gazette"] .rec-title {
   font-family: var(--g-display);
   font-size: 18px;
   font-weight: 800;
-  letter-spacing: 0.04em;
-  color: #1A120C;
-  text-shadow: 0.5px 0.5px 0 rgba(31, 23, 17, 0.16);
+  letter-spacing: 0.03em;
+  color: var(--text);
 }
 html[data-theme="gazette"] .g-badge {
   font-family: var(--g-mono);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
-  background: #231912;
-  color: #F4E6C6;
-  border: 1px solid var(--g-brass);
-  border-radius: 1px;
+  background: var(--brand);
+  color: #FAF3E3;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 0;
   padding: 1px 6px;
+  transform: skewX(-10deg);
 }
 html[data-theme="gazette"] .rec-sub {
   font-family: var(--g-body);
   font-size: 13.5px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--text2);
+  margin-top: 4px;
 }
 html[data-theme="gazette"] .rec-meta {
   font-family: var(--g-mono);
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--text3);
 }
+html[data-theme="gazette"] .rec-end { gap: 5px; }
+html[data-theme="gazette"] .rec-mid { padding-top: 4px; }
 
-/* 核心标志性视觉：倾斜盖上的动漫「油墨印章（STAMP）」 */
+/* 阶段徽章：高反差斜切通缉贴纸 */
 html[data-theme="gazette"] .pill,
 html[data-theme="gazette"] .sch-stage,
 html[data-theme="gazette"] .pi-stage {
   font-family: var(--g-display);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 800;
-  letter-spacing: 0.06em;
-  padding: 2px 7px;
-  color: var(--pill-c, var(--brand));
-  background: color-mix(in srgb, var(--pill-c, var(--brand)) 11%, #F6EAD0);
-  border: 1.5px solid var(--pill-c, var(--brand));
-  box-shadow: inset 0 0 0 1px rgba(246, 234, 208, 0.72);
-  border-radius: 1px;
-  gap: 4px;
+  letter-spacing: 0.05em;
+  padding: 2px 9px;
+  color: #FAF3E3;
+  background: var(--pill-c, var(--brand));
+  border: 2px solid var(--line-strong);
+  border-radius: 0;
+  box-shadow: 2px 2px 0 var(--line-strong);
+  gap: 0;
 }
 html[data-theme="gazette"] .pill::before,
 html[data-theme="gazette"] .sch-stage::before,
 html[data-theme="gazette"] .pi-stage::before {
-  width: 5px;
-  height: 5px;
-  border-radius: 0;
-  transform: rotate(45deg);
+  display: none;
 }
 html[data-theme="gazette"] .rec .pill {
-  transform: rotate(-4.5deg);
-  transition: transform 180ms var(--ease);
+  transform: rotate(-4deg) skewX(-8deg);
 }
-html[data-theme="gazette"] .rec:hover .pill {
-  transform: rotate(-1deg) scale(1.04);
+html[data-theme="gazette"] .sch-stage {
+  padding: 1px 7px;
+  font-size: 12px;
+  transform: skewX(-8deg);
+  box-shadow: 1.5px 1.5px 0 var(--line-strong);
 }
-html[data-theme="gazette"] .rec-end { gap: 6px; }
 
-/* 7 段悬赏线索刻度尺（粗墨铅格 + 火漆高亮当前格） */
+/* 7 段斜切平行四边形漫画刻度尺 */
 html[data-theme="gazette"] .pipeline { gap: 4px; }
 html[data-theme="gazette"] .pl-seg {
-  height: 6px;
+  height: 7px;
   border-radius: 0;
-  background: rgba(35, 25, 18, 0.08);
-  border: 1.5px solid rgba(35, 25, 18, 0.36);
+  background: var(--bg);
+  border: 1.5px solid var(--line-strong);
+  transform: skewX(-16deg);
 }
 html[data-theme="gazette"] .pl-step.done .pl-seg {
-  border-color: var(--pl-c, var(--brand));
-  background: color-mix(in srgb, var(--pl-c, var(--brand)) 34%, #F3E5C6);
-  box-shadow: inset 0 0 0 1px #F3E5C6;
+  background: color-mix(in srgb, var(--pl-c, var(--brand)) 38%, #FAF3E3);
+  border-color: var(--line-strong);
 }
 html[data-theme="gazette"] .pl-step.current .pl-seg {
   background: var(--pl-c, var(--brand));
-  border-color: #1F1711;
+  border-color: var(--line-strong);
 }
 html[data-theme="gazette"] .pl-step.stop .pl-seg {
-  background: color-mix(in srgb, var(--pl-c, var(--danger)) 72%, #F3E5C6);
-  border-color: var(--pl-c, var(--danger));
+  background: var(--line-strong);
+  border-color: var(--brand);
 }
 html[data-theme="gazette"] .pl-text {
   font-family: var(--g-display);
-  font-size: 13px;
+  font-size: 12.5px;
+  font-weight: 700;
   margin-top: 4px;
   color: var(--text3);
 }
-html[data-theme="gazette"] .pl-step.done .pl-text { color: var(--text2); font-weight: 700; }
+html[data-theme="gazette"] .pl-step.done .pl-text { color: var(--text2); }
 html[data-theme="gazette"] .pl-step.current .pl-text {
   color: var(--pl-c, var(--brand));
   font-weight: 800;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 2px;
 }
-html[data-theme="gazette"] .pl-step.stop .pl-text { text-decoration: line-through; }
+html[data-theme="gazette"] .pl-step.stop .pl-text {
+  color: var(--brand);
+  text-decoration: line-through;
+}
 
-/* 右侧/顶部日程 → 庄园线索贴板（深牛皮档案纸 + 剪报票根行） */
+/* 日程专栏：漫画剪报条 + 斜切黑标 */
 html[data-theme="gazette"] .schedule {
-  background-color: var(--panel);
-  border-bottom: 2px solid var(--line-strong);
+  background: var(--panel);
+  border-bottom: 2.5px solid var(--line-strong);
   padding: 12px 14px;
 }
 html[data-theme="gazette"] .sch-head {
-  padding-bottom: 6px;
-  border-bottom: 2px solid var(--line-strong);
+  padding-bottom: 7px;
+  border-bottom: 2.5px solid var(--line-strong);
 }
 html[data-theme="gazette"] .schedule.collapsed .sch-head { padding-bottom: 0; border-bottom: none; }
 html[data-theme="gazette"] .sch-title {
   font-family: var(--g-display);
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 800;
   letter-spacing: 0.08em;
+  background: var(--line-strong);
+  color: #FAF3E3;
+  padding: 1px 10px;
+  transform: skewX(-8deg);
 }
-html[data-theme="gazette"] .sch-meta { font-family: var(--g-mono); color: var(--text2); }
+html[data-theme="gazette"] .sch-meta { font-family: var(--g-mono); color: var(--text2); font-weight: 700; }
 html[data-theme="gazette"] .sch-toggle {
-  border: 1.5px solid var(--line-strong);
+  font-family: var(--g-display);
+  font-weight: 800;
   background: var(--card);
   color: var(--text);
-  font-family: var(--g-display);
-  font-weight: 700;
-  padding: 2px 8px;
+  border: 2px solid var(--line-strong);
+  padding: 2px 9px;
+  transform: skewX(-8deg);
 }
-html[data-theme="gazette"] .sch-toggle:hover { background: var(--cta); color: var(--cta-text); border-color: var(--cta); }
+html[data-theme="gazette"] .sch-toggle:hover { background: var(--line-strong); color: #FAF3E3; }
 
 html[data-theme="gazette"] .sch-day + .sch-day {
   margin-top: 10px;
   padding-top: 9px;
-  border-top: 1.5px dashed rgba(35, 25, 18, 0.34);
+  border-top: 2px dashed var(--line-strong);
 }
 html[data-theme="gazette"] .sch-day-lbl { font-family: var(--g-display); font-weight: 800; font-size: 14px; }
 html[data-theme="gazette"] .sch-day-date,
 html[data-theme="gazette"] .sch-day-n { font-family: var(--g-mono); color: var(--text2); }
 html[data-theme="gazette"] .sch-day.is-today .sch-day-lbl {
   background: var(--brand);
-  color: var(--on-brand);
-  padding: 1px 7px;
-  border: 1px solid #231912;
+  color: #FAF3E3;
+  padding: 1px 8px;
+  transform: skewX(-8deg);
+  display: inline-block;
 }
-
-/* 日程便签票根行 */
 html[data-theme="gazette"] .sch-row {
   background: var(--card);
-  border: 1.5px solid var(--line-strong);
-  border-radius: 1px;
+  border: 2px solid var(--line-strong);
+  border-radius: 0;
   padding: 6px 8px;
   gap: 8px;
-  box-shadow: 0 2px 5px -2px rgba(31, 23, 17, 0.22);
+  box-shadow: 3px 3px 0 var(--line-strong);
+  transition: transform 150ms var(--ease), box-shadow 150ms var(--ease);
 }
-html[data-theme="gazette"] .sch-row + .sch-row { margin-top: 5px; }
-html[data-theme="gazette"] .sch-row:hover { background: var(--field); border-color: var(--brand); }
+html[data-theme="gazette"] .sch-row + .sch-row { margin-top: 6px; }
+html[data-theme="gazette"] .sch-row:hover {
+  transform: translate(-1.5px, -1.5px);
+  box-shadow: 4.5px 4.5px 0 var(--brand);
+  background: var(--field);
+}
 html[data-theme="gazette"] .sch-day.is-today .sch-row:first-of-type {
-  background: #F7E8D0;
+  background: #FBF0DF;
   border-color: var(--brand);
 }
 html[data-theme="gazette"] .sch-time {
   width: 48px;
   text-align: center;
   font-family: var(--g-mono);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
-  background: #231912;
-  color: #F4E6C6;
+  background: var(--line-strong);
+  color: #FAF3E3;
   padding: 2px 4px;
-  border-radius: 1px;
+  transform: skewX(-8deg);
 }
 html[data-theme="gazette"] .sch-time.is-tbd {
-  background: var(--surface-2);
-  color: var(--text2);
-  border: 1px dashed var(--line-strong);
+  background: var(--panel);
+  color: var(--text);
+  border: 1.5px solid var(--line-strong);
 }
 html[data-theme="gazette"] .sch-line1 { font-family: var(--g-body); font-weight: 700; font-size: 14px; }
-html[data-theme="gazette"] .sch-stage { transform: rotate(-3deg); padding: 1px 6px; font-size: 12.5px; }
 
-/* 火漆缝线主操作按钮（第五人格纽扣缝线感） */
+/* 绯红斜切新建主按钮 */
 html[data-theme="gazette"] .fab {
   background: var(--cta);
   color: var(--cta-text);
-  border: 2px solid #231912;
-  border-radius: 2px;
+  border: 2px solid #FAF3E3;
+  outline: 2px solid var(--line-strong);
+  border-radius: 0;
   font-family: var(--g-display);
   letter-spacing: 0.08em;
-  box-shadow: inset 0 0 0 2px var(--cta), inset 0 0 0 3px rgba(250, 240, 216, 0.42), var(--shadow-float);
+  transform: skewX(-8deg);
+  box-shadow: 4px 4px 0 var(--line-strong);
 }
 html[data-theme="gazette"] .fab:hover { background: var(--cta-hover); }
 
-html[data-theme="gazette"] .btn { font-family: var(--g-display); letter-spacing: 0.06em; border-width: 1.5px; }
-html[data-theme="gazette"] .btn.primary {
-  background: var(--cta);
-  color: var(--cta-text);
-  border-color: #231912;
-  box-shadow: inset 0 0 0 1px rgba(250, 240, 216, 0.32);
-}
-html[data-theme="gazette"] .btn.ghost { background: var(--card); border-color: var(--line-strong); color: var(--text); }
+html[data-theme="gazette"] .btn { font-family: var(--g-display); letter-spacing: 0.06em; border: 2px solid var(--line-strong); border-radius: 0; }
+html[data-theme="gazette"] .btn.primary { background: var(--cta); color: var(--cta-text); box-shadow: 3px 3px 0 var(--line-strong); }
+html[data-theme="gazette"] .btn.ghost { background: var(--card); color: var(--text); }
+html[data-theme="gazette"] .btn.danger { background: var(--card); color: var(--danger); border-color: var(--danger); }
 
-/* 移动端木刻底栏 */
+/* 移动端深墨底栏 + 绯红顶线 */
 html[data-theme="gazette"] .tabbar {
   background: var(--tab-bg);
   backdrop-filter: none;
-  border-top: 3px double var(--g-brass);
+  border-top: 3px solid var(--brand);
 }
-html[data-theme="gazette"] .tab { font-family: var(--g-display); color: #B8A37E; letter-spacing: 0.06em; }
-html[data-theme="gazette"] .tab.on { color: #F4E6C6; }
+html[data-theme="gazette"] .tab { font-family: var(--g-display); color: #B8AE9E; letter-spacing: 0.06em; }
+html[data-theme="gazette"] .tab.on { color: #FAF3E3; }
 
-/* 抽屉、表单、搜索、账户与登录页全量接入悬赏纸体系 */
+/* 详情抽屉、编辑页、搜索页、账户页与登录页 */
 html[data-theme="gazette"] .sheet-panel {
   background: var(--card);
-  border-top: 3px double var(--line-strong);
+  border-top: 3px solid var(--line-strong);
   border-radius: 0;
 }
-html[data-theme="gazette"] .sheet-company { font-family: var(--g-display); font-size: 23px; letter-spacing: 0.04em; }
-html[data-theme="gazette"] .sheet-top .pill { transform: rotate(-4deg); }
+html[data-theme="gazette"] .sheet-company { font-family: var(--g-display); font-size: 22px; letter-spacing: 0.03em; }
+html[data-theme="gazette"] .sheet-top .pill { transform: rotate(-4deg) skewX(-8deg); }
 html[data-theme="gazette"] .sheet-sec-title { font-family: var(--g-display); font-size: 15px; color: var(--text); }
 html[data-theme="gazette"] .sheet-dates { border-top: 2px solid var(--line-strong); }
 html[data-theme="gazette"] .sheet-date-row,
 html[data-theme="gazette"] .date-row,
-html[data-theme="gazette"] .g-child-row { border-bottom-style: dashed; }
+html[data-theme="gazette"] .g-child-row { border-bottom-style: dashed; border-bottom-color: var(--line); }
 
 html[data-theme="gazette"] .card,
 html[data-theme="gazette"] .menu,
 html[data-theme="gazette"] .u-card {
   background: var(--card);
   border: 2px solid var(--line-strong);
-  box-shadow: var(--shadow-card);
+  border-radius: 0;
+  box-shadow: 3px 3px 0 var(--line-strong);
 }
 html[data-theme="gazette"] .edit-overlay { background: var(--bg); }
 html[data-theme="gazette"] .edit-head {
   background: var(--topbar-bg);
-  color: #F4E6C6;
-  border-bottom: 3px double var(--g-brass);
+  color: #FAF3E3;
+  border-bottom: 4px solid var(--brand);
 }
-html[data-theme="gazette"] .edit-title { font-family: var(--g-display); color: #F4E6C6; letter-spacing: 0.08em; }
-html[data-theme="gazette"] .edit-head .link-btn { color: #C9B591; font-family: var(--g-display); }
-html[data-theme="gazette"] .edit-head .link-btn.primary { color: #F4E6C6; background: var(--cta); padding: 5px 14px; border: 1px solid var(--g-brass); }
+html[data-theme="gazette"] .edit-title { font-family: var(--g-display); color: #FAF3E3; letter-spacing: 0.08em; }
+html[data-theme="gazette"] .edit-head .link-btn { color: #C2B8A8; font-family: var(--g-display); }
+html[data-theme="gazette"] .edit-head .link-btn.primary {
+  color: #FAF3E3;
+  background: var(--cta);
+  padding: 4px 14px;
+  border: 1.5px solid #FAF3E3;
+  transform: skewX(-8deg);
+}
 html[data-theme="gazette"] input,
 html[data-theme="gazette"] textarea,
 html[data-theme="gazette"] select {
   background: var(--field);
-  border: 1.5px solid var(--line-strong);
+  border: 2px solid var(--line-strong);
+  border-radius: 0;
   font-family: var(--g-body);
 }
-html[data-theme="gazette"] .seg { background: var(--panel); border: 1.5px solid var(--line-strong); }
-html[data-theme="gazette"] .seg-btn { font-family: var(--g-display); }
-html[data-theme="gazette"] .seg-btn.on { background: #231912; color: #F4E6C6; }
+html[data-theme="gazette"] .seg { background: var(--panel); border: 2px solid var(--line-strong); border-radius: 0; }
+html[data-theme="gazette"] .seg-btn { font-family: var(--g-display); border-radius: 0; }
+html[data-theme="gazette"] .seg-btn.on { background: var(--line-strong); color: #FAF3E3; }
 
 html[data-theme="gazette"] #view-search { background: transparent; }
-html[data-theme="gazette"] .search-bar { background: var(--field); border: 2px solid var(--line-strong); }
-html[data-theme="gazette"] .search-go { font-family: var(--g-display); letter-spacing: 0.08em; }
-html[data-theme="gazette"] .chip { border: 1.5px solid var(--line-strong); background: var(--card); font-family: var(--g-display); }
-html[data-theme="gazette"] .chip.on { background: #231912; color: #F4E6C6; border-color: #231912; }
+html[data-theme="gazette"] .search-bar { background: var(--field); border: 2.5px solid var(--line-strong); border-radius: 0; box-shadow: 3px 3px 0 var(--line-strong); }
+html[data-theme="gazette"] .search-go { font-family: var(--g-display); letter-spacing: 0.08em; border-radius: 0; transform: skewX(-8deg); }
+html[data-theme="gazette"] .chip { border: 2px solid var(--line-strong); background: var(--card); border-radius: 0; font-family: var(--g-display); transform: skewX(-8deg); }
+html[data-theme="gazette"] .chip.on { background: var(--line-strong); color: #FAF3E3; border-color: var(--line-strong); }
 
-html[data-theme="gazette"] .auth-wrap { background-color: var(--panel); }
-html[data-theme="gazette"] .auth-card {
-  background: var(--card);
-  border: 2px solid var(--line-strong);
-  box-shadow: var(--shadow-card);
-}
+html[data-theme="gazette"] .auth-wrap { background-color: var(--bg); }
+html[data-theme="gazette"] .auth-card { background: var(--card); border: 2.5px solid var(--line-strong); border-radius: 0; box-shadow: 5px 5px 0 var(--line-strong); }
 html[data-theme="gazette"] .auth-card .logo { font-family: var(--g-display); letter-spacing: 0.08em; }
-html[data-theme="gazette"] .modal-card { background: var(--card); border: 2px solid var(--line-strong); }
+html[data-theme="gazette"] .modal-card { background: var(--card); border: 2.5px solid var(--line-strong); border-radius: 0; box-shadow: 5px 5px 0 var(--line-strong); }
 html[data-theme="gazette"] .modal-title { font-family: var(--g-display); }
 
 html[data-theme="gazette"] .avatar {
-  background: #231912;
-  color: var(--g-brass);
-  border: 1.5px solid var(--g-brass);
+  background: var(--line-strong);
+  color: #FAF3E3;
+  border: 2px solid var(--brand);
+  border-radius: 0;
   font-family: var(--g-display);
+  transform: skewX(-6deg);
 }
+html[data-theme="gazette"] .tp-btn { border-radius: 0; font-family: var(--g-display); }
 html[data-theme="gazette"] .toast {
-  background: #231912;
-  color: #F4E6C6;
-  border: 1.5px solid var(--g-brass);
-  border-radius: 2px;
+  background: var(--line-strong);
+  color: #FAF3E3;
+  border: 2px solid var(--brand);
+  border-radius: 0;
   font-family: var(--g-display);
 }
 
-/* 桌面端适配（>=960px）：保证密度 >= 原版 */
+/* 网页端指针设备：光标悬停标签、导航、按钮与印章时触发二次元微小晃动 */
+@media (hover: hover) and (pointer: fine) {
+  html[data-theme="gazette"] .chip:hover,
+  html[data-theme="gazette"] .sch-toggle:hover,
+  html[data-theme="gazette"] .fab:hover,
+  html[data-theme="gazette"] .search-go:hover,
+  html[data-theme="gazette"] .tp-btn:hover {
+    animation: gmTagWiggle 360ms var(--ease);
+  }
+  html[data-theme="gazette"] .tab:hover,
+  html[data-theme="gazette"] .ts-btn:hover {
+    animation: gmNavWiggle 340ms var(--ease);
+  }
+  html[data-theme="gazette"] .rec:hover .pill,
+  html[data-theme="gazette"] .sch-row:hover .sch-stage {
+    animation: gmStampPop 360ms var(--ease) forwards;
+  }
+}
+
+/* 桌面端适配（>=960px） */
 @media (min-width: 960px) {
   html[data-theme="gazette"] .topbar-inner { padding: 0 118px 0 28px; }
-  html[data-theme="gazette"] .tabbar {
-    background: transparent;
-    border-top: none;
+  html[data-theme="gazette"] .tabbar { background: transparent; border-top: none; }
+  html[data-theme="gazette"] .tab {
+    color: #B8AE9E;
+    font-size: 15px;
+    border-bottom: none;
+    transform: skewX(-6deg);
+    height: 32px;
+    padding: 0 14px;
   }
-  html[data-theme="gazette"] .tab { color: #B8A37E; font-size: 15.5px; }
-  html[data-theme="gazette"] .tab:hover { color: #FAF0D8; }
-  html[data-theme="gazette"] .tab.on { color: #FAF0D8; border-bottom: 3px solid var(--g-brass); }
+  html[data-theme="gazette"] .tab:hover { color: #FAF3E3; }
+  html[data-theme="gazette"] .tab.on { background: var(--brand); color: #FAF3E3; font-weight: 800; }
   html[data-theme="gazette"] .fab {
-    height: 36px;
+    height: 34px;
     padding: 0 14px 0 11px;
-    box-shadow: inset 0 0 0 1.5px var(--cta), inset 0 0 0 2.5px rgba(250, 240, 216, 0.42);
+    outline: none;
+    box-shadow: none;
   }
   html[data-theme="gazette"] .hero { padding: 10px 28px; }
   html[data-theme="gazette"] .feed-workspace { grid-template-columns: minmax(0, 1fr) 354px; }
-  html[data-theme="gazette"] #feed-list { gap: 12px; padding: 14px 28px 0; }
-  html[data-theme="gazette"] .rec { padding: 14px 16px 12px; row-gap: 11px; }
+  html[data-theme="gazette"] .chips.filter { padding: 12px 28px 0; }
+  html[data-theme="gazette"] #feed-list { gap: 13px; padding: 14px 28px 0; }
+  html[data-theme="gazette"] .rec { padding: 12px 15px 11px; row-gap: 7px; }
   html[data-theme="gazette"] .schedule {
     border-bottom: none;
-    border-left: 2px solid var(--line-strong);
-    box-shadow: inset 4px 0 0 0 var(--panel), inset 5px 0 0 0 rgba(35, 25, 18, 0.3);
+    border-left: 3px solid var(--line-strong);
     padding: 16px 20px 28px;
   }
   html[data-theme="gazette"] .sheet-panel {
     border-top: none;
-    border-left: 3px double var(--line-strong);
+    border-left: 3px solid var(--line-strong);
   }
-  html[data-theme="gazette"] .auth-shell { border: 2px solid var(--line-strong); }
+  html[data-theme="gazette"] .auth-shell { border: 2.5px solid var(--line-strong); border-radius: 0; box-shadow: 6px 6px 0 var(--line-strong); }
   html[data-theme="gazette"] .auth-visual {
-    background: #1E1610;
-    color: #F4E6C6;
-    border-right: 3px double var(--g-brass);
+    background: #141110;
+    color: #FAF3E3;
+    border-right: 4px solid var(--brand);
   }
   html[data-theme="gazette"] .av-headline { font-family: var(--g-display); letter-spacing: 0.04em; }
 }

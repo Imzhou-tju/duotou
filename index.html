@@ -14,14 +14,14 @@
 <!-- 版本号：改动 app.js / style.css 后同步更新 v= 以刷新浏览器缓存 -->
 <link rel="preload" as="script" href="config.js">
 <link rel="preload" as="script" href="vendor/supabase-js.js">
-<link rel="preload" as="script" href="app.js?v=20261213-2" data-app>
-<link rel="stylesheet" href="style.css?v=20261213-2">
+<link rel="preload" as="script" href="app.js?v=20261213-3" data-app>
+<link rel="stylesheet" href="style.css?v=20261213-3">
 <!-- 悬赏纸风格可选字体增强（异步非阻塞加载，离线或国内慢网时无缝回退本地楷体/仿宋/衬线栈） -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pirata+One&family=ZCOOL+XiaoWei&display=swap" media="print" onload="this.media='all'">
 <script>
 /* 主题：支持瓷白(light) / 纯曜(dark) / 悬赏纸(gazette) 三种风格，样式表生效前同步 <html data-theme> 防首屏闪烁。 */
 (function () {
-  var META = { light: '#FFFFFF', dark: '#0E1015', gazette: '#211812' };
+  var META = { light: '#FFFFFF', dark: '#0E1015', gazette: '#141110' };
   function normalize(t) { return (t === 'dark' || t === 'gazette') ? t : 'light'; }
   function syncButtons(t) {
     var btns = document.querySelectorAll('[data-set-theme]');

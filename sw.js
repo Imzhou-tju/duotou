@@ -2,14 +2,14 @@
  * 仅对白名单同源静态壳文件启用缓存，绝不拦截含鉴权头或 API / Storage 路径请求，
  * 即使反代挂在同源路径下也杜绝跨账号响应串缓存。
  */
-const CACHE = 'duotou-shell-20261213-2';
+const CACHE = 'duotou-shell-20261213-3';
 const SHELL = [
   './',
   './index.html',
-  './style.css?v=20261213-2',
+  './style.css?v=20261213-3',
   './config.js',
   './vendor/supabase-js.js',
-  './app.js?v=20261213-2',
+  './app.js?v=20261213-3',
   './icon.svg',
   './manifest.webmanifest',
 ];
