@@ -1329,31 +1329,60 @@ function renderDraftBanner() {
   }
 }
 // ---------- 日程 ----------
-// 一条日程 = 「某条记录 × 某个阶段」，只要那一天在未来就收进来——具体时间可填可不填。
-// 提醒窗口是今天起 7 天：今天之前（已经面过的）不提醒，第 8 天以后也先不占地方。
+// 日程语义：只收今天起 7 天内「需要赴约或重点跟进的活跃阶段」，自动过滤已结束/已越过安排：
+//   1) 仅纳入白名单阶段（测评 / 笔试 / 一面 / 二面 / 三面 / Offer），「投递 / 拒绝 / 放弃」绝不进日程；
+//   2) 整条记录已进入终态（拒绝 / 放弃）时，其历史上提前预约的未来面试/笔试一并移出日程；
+//   3) 流程已推进到更后阶段时：拿到 Offer 后不再提醒前置流程；今天已越过的前置阶段自动移出（保留未来连续预约）；
+//   4) 今天已过具体时间的场次标记为 isPast 并沉至当天底部，保留复盘与点击推进入口但不抢占待赴约焦点。
 const SCHEDULE_DAYS = 7;
-// 「投递」不算需要赴约的安排，不进日程（测评 / 笔试 / 面试 / Offer 才进）
-const SCHEDULE_SKIP_STAGES = new Set(['投递']);
+const SCHEDULE_STAGES = new Set(['测评', '笔试', '一面', '二面', '三面', 'Offer']);
 let schCollapsed = false;    // 日程块收起 / 展开：状态记在内存里，重渲染后保持
+
+function nowTimeStr() {
+  const d = new Date();
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function scheduleUnitName(r) {
+  const comp = String(r.company || '').trim();
+  const sub = String(r.sub_unit || '').trim();
+  if (sub && comp && sub !== comp && !sub.includes(comp)) return `${comp}·${sub}`;
+  return sub || comp || '未命名单位';
+}
+function isRecordTerminated(r) {
+  if (!r) return false;
+  if (TERMINAL.includes(r.stage)) return true;
+  const dates = r.stage_dates || {};
+  return TERMINAL.some(t => Boolean(dates[t]));
+}
 function scheduleItems() {
   const today = todayStr();
   const end = shiftDays(SCHEDULE_DAYS - 1);
+  const nowHM = nowTimeStr();
   const out = [];
   for (const r of records) {
+    if (isRecordTerminated(r)) continue;               // 已拒绝 / 已放弃的记录整体不进日程
     const dates = r.stage_dates || {};
     const times = timesOf(r);
+    const curIdx = STAGES.indexOf(r.stage);
     for (const [stage, d] of Object.entries(dates)) {
-      if (SCHEDULE_SKIP_STAGES.has(stage)) continue;   // 投递不进日程
+      if (!SCHEDULE_STAGES.has(stage)) continue;       // 白名单过滤：投递 / 拒绝 / 放弃不进日程
       if (!d || d < today || d > end) continue;        // 只提醒今天起 7 天内
-      out.push({ id: r.id, stage, date: d, time: times[stage] || '', rec: r });
+      const idx = STAGES.indexOf(stage);
+      if (curIdx >= 0 && idx >= 0 && idx < curIdx) {
+        // 已拿 Offer 时所有前置面试/笔试均已结束；今天的前置阶段被推进到更后阶段时也视为已结束
+        if (r.stage === 'Offer' || d <= today) continue;
+      }
+      const time = times[stage] || '';
+      const isPast = d === today && Boolean(time) && time < nowHM;
+      out.push({ id: r.id, stage, date: d, time, isPast, rec: r });
     }
   }
-  // 同一天里：还没填时间的排前面（待定），填了的按时间先后排。
-  // 同组内的时间都相同时，按「阶段靠前」排，保证顺序稳定。
-  const rank = (it) => ALL_STAGES.indexOf(it.stage);
+  // 同一天内：待赴约在前（未定时间优先，已定时间按早到晚），今天已过时刻的沉至当天底部；同时间按流程先后
+  const rank = (it) => STAGES.indexOf(it.stage);
   out.sort((a, b) => {
     if (a.date !== b.date) return a.date < b.date ? -1 : 1;
-    if (!a.time !== !b.time) return a.time ? 1 : -1;    // 没时间的在前
+    if (a.isPast !== b.isPast) return a.isPast ? 1 : -1;
+    if (!a.time !== !b.time) return a.time ? 1 : -1;
     if (a.time !== b.time) return a.time < b.time ? -1 : 1;
     return rank(a) - rank(b);
   });
@@ -1371,12 +1400,12 @@ function dayLabel(dateStr) {
 // 日程条目：左侧时间（没填就写「全天」），右侧单位 / 岗位 / 阶段；点一下直接进那条记录的详情
 function scheduleRowHTML(it) {
   const r = it.rec;
-  const unit = unitLabel([r]) || r.company || '未命名单位';
+  const unit = scheduleUnitName(r);
   const color = COLORS[it.stage] || '#64748B';
   const timeHTML = it.time
     ? `<div class="sch-time">${esc(it.time)}</div>`
     : '<div class="sch-time is-tbd">全天</div>';
-  return `<div class="sch-row" data-sch="${it.id}" role="button" tabindex="0">
+  return `<div class="sch-row${it.isPast ? ' is-past' : ''}" data-sch="${it.id}" role="button" tabindex="0">
     ${timeHTML}
     <div class="sch-main">
       <div class="sch-line1">${esc(unit)}${r.position ? ' · ' + esc(r.position) : ''}</div>
@@ -1384,7 +1413,7 @@ function scheduleRowHTML(it) {
     <span class="sch-stage" style="--pill-c:${color}">${esc(it.stage)}</span>
   </div>`;
 }
-// 首页日程块：按日期分组，同一天内「待定时间在前、已定时间按点排」；没有安排就整块不显示（不占空间）
+// 首页日程块：按日期分组，同一天内「待赴约在前、已过时刻在后」；没有安排就整块不显示（不占空间）
 function renderSchedule() {
   const box = $('#schedule');
   if (!box) return;
@@ -1406,7 +1435,8 @@ function renderSchedule() {
       ${list.map(scheduleRowHTML).join('')}
     </div>`).join('');
   $('#schedule-list').innerHTML = html;
-  $('#sch-meta').textContent = `${SCHEDULE_DAYS} 天内 · ${items.length} 场`;
+  const tbd = items.filter(it => !it.time).length;
+  $('#sch-meta').textContent = `${SCHEDULE_DAYS} 天内 · ${items.length} 场` + (tbd ? ` · ${tbd} 场待定` : '');
   box.classList.remove('hidden');
   // 收起状态在重渲染后要保住（否则每次改完数据又自己展开）
   const collapsed = schCollapsed;
@@ -3091,10 +3121,17 @@ async function restoreDeleted() {
 }
 
 // ---------- 详情底部弹层 ----------
-// 当前阶段 = 已填日期中最晚的那个阶段（日期是唯一事实来源）
+// 当前阶段 = 已填日期中最晚的那个阶段（终态「拒绝 / 放弃」与「Offer」优先级高于前置流程，防止未来残留面试日期覆盖结果）
 function stageFromDates(dates) {
+  let termBest = null, termD = '';
+  for (const s of TERMINAL) {
+    const v = dates && dates[s];
+    if (v && v >= termD) { termD = v; termBest = s; }
+  }
+  if (termBest) return termBest;
+  if (dates && dates['Offer']) return 'Offer';
   let best = null, bestD = '';
-  for (const s of ALL_STAGES) {
+  for (const s of STAGES) {
     const v = dates && dates[s];
     if (v && v >= bestD) { bestD = v; best = s; }  // >=：同一天时取流程靠后的阶段
   }

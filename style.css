@@ -473,7 +473,11 @@ main {
 }
 .sch-row + .sch-row { margin-top: 6px; }
 .sch-row:hover { background: var(--hover); }
-.sch-day.is-today .sch-row:first-of-type { background: var(--brand-soft); }
+.sch-day.is-today .sch-row:not(.is-past):first-of-type { background: var(--brand-soft); }
+.sch-row.is-past { opacity: 0.56; }
+.sch-row.is-past:hover { opacity: 0.88; }
+.sch-row.is-past .sch-time { color: var(--text3); }
+.sch-row.is-past .sch-line1 { color: var(--text2); text-decoration: line-through; text-decoration-color: var(--line-strong); }
 
 .sch-time {
   flex-shrink: 0;
@@ -1717,9 +1721,17 @@ html[data-theme="gazette"] .sch-row:hover {
   box-shadow: 4.5px 4.5px 0 var(--brand);
   background: var(--field);
 }
-html[data-theme="gazette"] .sch-day.is-today .sch-row:first-of-type {
+html[data-theme="gazette"] .sch-day.is-today .sch-row:not(.is-past):first-of-type {
   background: #FBF0DF;
   border-color: var(--brand);
+}
+html[data-theme="gazette"] .sch-row.is-past {
+  opacity: 0.58;
+  box-shadow: 2px 2px 0 rgba(20, 17, 16, 0.35);
+}
+html[data-theme="gazette"] .sch-row.is-past .sch-time {
+  background: var(--surface-3);
+  color: var(--text2);
 }
 html[data-theme="gazette"] .sch-time {
   width: 48px;
